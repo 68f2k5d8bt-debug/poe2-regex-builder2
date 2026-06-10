@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>POE2 Regex Builder</title>
+<style>
+/* === OFFLINE: No external fonts needed === */
+:root {
+  --bg:#090c13;--s1:#111623;--s2:#161d2e;--s3:#1c2438;
+  --b1:#1e2840;--b2:#2d3d5a;--b3:#3d5070;
+  --gold:#c8a44a;--gold-hi:#e8c46a;
+  --inc:#22c55e;--inc-bg:rgba(34,197,94,.15);--inc-bd:rgba(34,197,94,.4);
+  --exc:#ef4444;--exc-bg:rgba(239,68,68,.15);--exc-bd:rgba(239,68,68,.4);
+  --purple:#7c3aed;--purple-hi:#a78bfa;--purple-bg:rgba(124,58,237,.15);
+  --blue:#3b82f6;
+  --fire:#f97316;--cold:#38bdf8;--light:#fbbf24;--chaos:#b47aff;
+  --life:#f87171;--es:#818cf8;--phys:#94a3b8;--speed:#34d399;
+  --text:#dde4f0;--dim:#4a5568;--med:#8899aa;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mono: 'Courier New', Courier, monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;
+  line-height:1.5;min-height:100vh;
+  background-image:radial-gradient(ellipse at 10% 0%,rgba(124,58,237,.07) 0%,transparent 50%),
+                   radial-gradient(ellipse at 90% 100%,rgba(200,164,74,.04) 0%,transparent 50%)}
+
+/* ── HEADER ── */
+.hdr{background:rgba(17,22,35,.97);border-bottom:1px solid var(--b1);
+  padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;gap:8px;flex-wrap:wrap}
+.logo{font-size:16px;font-weight:700;color:var(--gold);letter-spacing:1px}
+.logo span{color:var(--purple-hi)}
+.hdr-btns{display:flex;gap:6px}
+.btn{border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;
+  padding:8px 16px;transition:all .15s;font-family:var(--font)}
+.btn-copy{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}
+.btn-copy:hover{opacity:.85}
+.btn-copy:active{opacity:.7}
+.btn-reset{background:transparent;border:1px solid var(--b2);color:var(--med)}
+.btn-reset:hover{border-color:var(--exc);color:var(--exc)}
+
+/* ── GLOBAL SEARCH ── */
+.gsearch{margin:10px 14px 0;position:relative}
+.gsearch-in{background:var(--s2);border:1px solid var(--b2);border-radius:6px;
+  color:var(--text);font-family:var(--font);font-size:13px;
+  padding:9px 14px 9px 36px;width:100%;outline:none;-webkit-appearance:none}
+.gsearch-in:focus{border-color:var(--purple)}
+.gsearch-in::placeholder{color:var(--dim)}
+.gsearch-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  color:var(--dim);pointer-events:none;font-size:14px}
+.gsearch-res{background:var(--s2);border:1px solid var(--b2);border-radius:6px;
+  left:0;max-height:240px;overflow-y:auto;position:absolute;right:0;
+  top:calc(100% + 4px);z-index:300;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.gsearch-res.show{display:block}
+.sr-row{cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s}
+.sr-row:hover{background:rgba(255,255,255,.05)}
+.sr-badge{font-size:9px;border-radius:2px;padding:1px 5px;font-weight:700;flex-shrink:0}
+.sr-name{font-size:12px;color:var(--text);flex:1}
+.sr-tok{font-family:var(--mono);font-size:10px;color:var(--speed)}
+
+/* ── REGEX BOX ── */
+.rx-wrap{margin:10px 14px 0}
+.rx-box{background:var(--s2);border:1px solid var(--b2);border-radius:6px;
+  padding:12px 14px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.rx-line{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--gold-hi);
+  min-height:20px;word-break:break-all;margin-bottom:6px;cursor:pointer;
+  -webkit-user-select:all;user-select:all}
+.rx-empty{color:var(--dim);font-size:12px;font-style:italic;font-weight:400;cursor:default}
+.rx-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rx-len{font-size:11px;color:var(--dim)}
+.rx-len b{color:var(--med)}
+.rx-len b.warn{color:var(--fire)}
+.rx-hint{font-size:10px;color:var(--dim)}
+.rx-plain{font-size:10px;color:var(--dim);font-style:italic;
+  margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.05)}
+
+/* ── PILLS ── */
+.pills{margin:6px 14px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:14px}
+.pill{display:inline-flex;align-items:center;gap:2px;border-radius:10px;padding:2px 8px;font-size:10px}
+.pill.inc{background:var(--inc-bg);border:1px solid var(--inc-bd)}
+.pill.exc{background:var(--exc-bg);border:1px solid var(--exc-bd)}
+.pill.mod{background:var(--purple-bg);border:1px solid rgba(124,58,237,.35)}
+.pill-item{font-weight:500}
+.pill.inc .pill-item{color:var(--inc)}
+.pill.exc .pill-item{color:var(--exc)}
+.pill.mod .pill-item{color:var(--purple-hi)}
+.pill-or{color:var(--dim);font-size:9px}
+.ptag{border-radius:3px;font-size:9px;font-weight:700;padding:2px 6px}
+.ptag.and{background:var(--s3);border:1px solid var(--b2);color:var(--med)}
+.ptag.not{background:var(--exc-bg);border:1px solid var(--exc-bd);color:var(--exc)}
+
+/* ── PROPS BAR ── */
+.props-bar{margin:6px 14px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:6px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.pg{display:flex;flex-direction:column;gap:4px}
+.pg-lbl{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);margin-bottom:1px}
+.pchips{display:flex;flex-wrap:wrap;gap:3px}
+.pchip{background:var(--s3);border:1px solid var(--b1);border-radius:3px;
+  cursor:pointer;font-size:11px;padding:3px 8px;color:var(--med);
+  transition:all .15s;user-select:none;-webkit-user-select:none}
+.pchip:hover{border-color:var(--b3);color:var(--text)}
+.pchip.on{background:var(--inc-bg);border-color:var(--inc);color:var(--inc)}
+.rpair{display:flex;align-items:center;gap:4px}
+.rpair input{background:var(--bg);border:1px solid var(--b1);border-radius:3px;
+  color:var(--text);font-size:11px;padding:3px 6px;width:44px;outline:none;
+  text-align:center;font-family:var(--font);-webkit-appearance:none}
+.rpair input:focus{border-color:var(--purple)}
+.rsep{color:var(--dim);font-size:10px}
+
+/* ── DEFENCE FILTER ── */
+.def-bar{margin:6px 14px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:6px;padding:9px 12px}
+.def-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.def-title{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.def-hint{font-size:9px;color:var(--dim);font-style:italic}
+.def-chips{display:flex;flex-wrap:wrap;gap:4px}
+.dchip{border:1px solid var(--b2);border-radius:4px;cursor:pointer;font-size:11px;
+  padding:5px 10px;color:var(--med);transition:all .15s;user-select:none;
+  background:var(--s3);-webkit-user-select:none}
+.dchip:hover{border-color:var(--b3);color:var(--text)}
+.dchip.on{background:rgba(129,140,248,.18);border-color:var(--es);color:#c4c9ff}
+.dchip.on::before{content:'✓ ';font-size:9px}
+
+/* ── WEAPON EXCLUDE ── */
+.weap-bar{margin:6px 14px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:6px;padding:9px 12px}
+.weap-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;flex-wrap:wrap;gap:6px}
+.weap-title{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.weap-btns{display:flex;gap:4px}
+.wbtn{background:var(--exc-bg);border:1px solid var(--exc-bd);border-radius:3px;
+  color:var(--exc);cursor:pointer;font-size:10px;padding:2px 8px;font-family:var(--font)}
+.wbtn.clear{background:var(--s3);border-color:var(--b2);color:var(--dim)}
+.wchips{display:flex;flex-wrap:wrap;gap:3px}
+.wchip{border:1px solid var(--b1);border-radius:3px;cursor:pointer;font-size:10px;
+  padding:3px 8px;color:var(--med);transition:all .15s;background:var(--s3);
+  user-select:none;-webkit-user-select:none}
+.wchip:hover{border-color:var(--b3);color:var(--text)}
+.wchip.on{background:var(--exc-bg);border-color:var(--exc);color:var(--exc)}
+
+/* ── MODE ── */
+.mode-bar{margin:6px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mode-lbl{font-size:9px;color:var(--dim);letter-spacing:1px;text-transform:uppercase}
+.mbtn{background:var(--s2);border:1px solid var(--b1);border-radius:3px;color:var(--dim);
+  cursor:pointer;font-size:10px;font-family:var(--mono);padding:3px 8px;transition:all .15s}
+.mbtn:hover{border-color:var(--b3);color:var(--text)}
+.mbtn.on{background:var(--purple-bg);border-color:var(--purple);color:var(--purple-hi)}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--b1);padding:0 14px;margin-top:6px;overflow-x:auto}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--med);
+  cursor:pointer;font-size:12px;font-weight:500;padding:7px 12px;
+  transition:all .15s;margin-bottom:-1px;white-space:nowrap;font-family:var(--font)}
+.tab:hover{color:var(--text)}
+.tab.on{border-bottom-color:var(--gold);color:var(--gold)}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:1fr 250px}
+@media(max-width:640px){.layout{grid-template-columns:1fr}}
+.col-l{overflow-y:auto}
+.col-r{border-left:1px solid var(--b1);padding:10px 10px;overflow-y:auto}
+.tcontent{display:none}
+.tcontent.on{display:block}
+
+/* ── MOD ROWS ── */
+.sec-hdr{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--dim);padding:7px 14px 3px;background:var(--bg);
+  position:sticky;top:0;z-index:5}
+.mod-row{display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.03);
+  transition:background .1s}
+.mod-row:hover{background:rgba(255,255,255,.03)}
+.mod-row.active{background:rgba(124,58,237,.08)}
+.mcheck{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 14px;
+  flex:1;cursor:pointer;min-width:0}
+.mcheck input[type=checkbox]{accent-color:var(--purple);width:14px;height:14px;
+  cursor:pointer;flex-shrink:0}
+.mname{font-size:12px;color:var(--med);flex:1;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.mname.on{color:var(--text)}
+.mtok{font-family:var(--mono);font-size:10px;color:var(--purple-hi);
+  background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.2);
+  border-radius:2px;padding:1px 5px;flex-shrink:0;max-width:100px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdet-btn{background:none;border:none;border-left:1px solid rgba(255,255,255,.05);
+  color:var(--dim);cursor:pointer;font-size:9px;padding:6px 10px;
+  transition:all .15s;flex-shrink:0;font-family:var(--font)}
+.tdet-btn:hover{color:var(--gold)}
+.tdet-btn.on{color:var(--gold-hi)}
+.tpanel{display:none;background:rgba(0,0,0,.2);border-top:1px solid rgba(255,255,255,.04)}
+.tpanel.on{display:block}
+.ttbl{width:100%;border-collapse:collapse}
+.ttbl th{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+  color:var(--dim);padding:4px 10px;text-align:left;
+  background:rgba(255,255,255,.02);border-bottom:1px solid var(--b1)}
+.ttbl th:last-child,.ttbl td:last-child{text-align:right}
+.tr{cursor:pointer;border-bottom:1px solid rgba(255,255,255,.025);transition:background .1s}
+.tr:hover{background:rgba(255,255,255,.04)}
+.tr.on{background:rgba(200,164,74,.1)}
+.tr td{padding:4px 10px;vertical-align:middle}
+.tr input[type=checkbox]{accent-color:var(--gold);cursor:pointer}
+.tc-tier{font-family:var(--mono);font-size:10px;font-weight:700}
+.t1{color:#fcd34d}.t2{color:#f59e0b}.t3{color:#d97706}.t4{color:#92400e}
+.t5,.t6,.t7,.t8,.t9,.t10,.t11,.t12,.t13{color:var(--dim)}
+.tc-name{font-size:11px;color:var(--med)}.tr.on .tc-name{color:var(--text)}
+.tc-ilvl{font-size:10px;color:var(--dim);width:32px}
+.tc-val{font-size:10px;color:var(--dim);max-width:100px}
+.tc-tok{font-family:var(--mono);font-size:10px;color:var(--speed)}
+
+/* ── BASE ITEMS ── */
+.base-sec{padding:10px 14px;border-bottom:1px solid var(--b1)}
+.base-hdr{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.base-title{font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0}
+.base-srch{flex:1;background:var(--s3);border:1px solid var(--b1);border-radius:4px;
+  color:var(--text);font-size:11px;padding:4px 8px;outline:none;font-family:var(--font);
+  -webkit-appearance:none}
+.base-srch:focus{border-color:var(--purple)}
+.base-srch::placeholder{color:var(--dim)}
+.base-filters{display:flex;gap:3px;margin-bottom:6px;flex-wrap:wrap;align-items:center}
+.bfb{background:var(--s2);border:1px solid var(--b1);border-radius:3px;
+  color:var(--dim);cursor:pointer;font-size:10px;padding:3px 7px;transition:all .15s;
+  font-family:var(--font)}
+.bfb:hover{border-color:var(--b3);color:var(--med)}
+.bfb.on{background:rgba(59,130,246,.15);border-color:var(--blue);color:#93c5fd}
+.lv-rng{display:flex;align-items:center;gap:3px;margin-left:auto}
+.lv-rng span{font-size:9px;color:var(--dim)}
+.lv-rng input{background:var(--bg);border:1px solid var(--b1);border-radius:2px;
+  color:var(--text);font-size:10px;padding:2px 4px;width:36px;outline:none;
+  text-align:center;-webkit-appearance:none;font-family:var(--font)}
+.lv-rng input:focus{border-color:var(--purple)}
+.base-grid{display:flex;flex-wrap:wrap;gap:3px}
+.bchip{display:inline-flex;align-items:center;gap:3px;background:var(--s2);
+  border:1px solid var(--b1);border-radius:3px;cursor:pointer;font-size:11px;
+  padding:4px 8px;transition:all .15s;color:var(--med);
+  user-select:none;-webkit-user-select:none}
+.bchip:hover{border-color:var(--b3);color:var(--text)}
+.bchip.inc{background:var(--inc-bg);border-color:var(--inc);color:var(--inc)}
+.bchip.exc{background:var(--exc-bg);border-color:var(--exc);color:var(--exc)}
+.bchip.hide{display:none!important}
+.bchip .lv{font-size:9px;opacity:.45;margin-left:2px}
+
+/* ── DECODER ── */
+.dec-wrap{padding:14px}
+.dec-title{font-size:14px;font-weight:700;color:var(--gold);margin-bottom:3px}
+.dec-sub{font-size:11px;color:var(--dim);margin-bottom:10px}
+.dec-in{background:var(--s3);border:1px solid var(--b2);border-radius:6px;
+  color:var(--text);font-family:var(--mono);font-size:12px;padding:10px 12px;
+  width:100%;min-height:56px;outline:none;resize:vertical;-webkit-appearance:none}
+.dec-in:focus{border-color:var(--purple)}
+.dec-btn{background:var(--purple-bg);border:1px solid var(--purple);
+  border-radius:4px;color:var(--gold);cursor:pointer;font-size:11px;font-weight:600;
+  margin-top:7px;padding:7px 18px;transition:all .2s;font-family:var(--font)}
+.dec-btn:hover{background:rgba(124,58,237,.3)}
+.dec-results{margin-top:12px}
+.dr{background:var(--s2);border:1px solid var(--b1);border-radius:4px;
+  margin-bottom:5px;padding:8px 12px;display:flex;align-items:flex-start;gap:10px}
+.dr-tok{font-family:var(--mono);font-size:11px;color:var(--gold-hi);
+  flex-shrink:0;min-width:110px}
+.dr-txt{font-size:12px;color:var(--text)}
+.dr-detail{font-size:10px;color:var(--dim);margin-top:2px}
+
+/* ── GUIDE ── */
+.guide{padding:14px;max-width:680px}
+.g-h1{font-size:15px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.g-h2{font-size:11px;font-weight:700;color:var(--gold-hi);margin:16px 0 7px;
+  padding-bottom:4px;border-bottom:1px solid var(--b1);letter-spacing:.5px;text-transform:uppercase}
+.g-text{font-size:12px;color:var(--med);line-height:1.7;margin-bottom:7px}
+.g-step{display:flex;gap:10px;margin-bottom:8px;padding:8px 12px;
+  background:var(--s2);border-radius:4px;border-left:3px solid var(--purple)}
+.g-num{font-size:14px;font-weight:700;color:var(--purple-hi);flex-shrink:0;width:18px}
+.g-desc{font-size:12px;color:var(--text)}
+.g-desc b{color:var(--gold-hi)}
+.g-code{background:var(--s3);border:1px solid var(--b1);border-radius:4px;
+  padding:7px 11px;margin:5px 0;font-family:var(--mono);font-size:12px;color:var(--speed)}
+.g-note{background:rgba(200,164,74,.07);border:1px solid rgba(200,164,74,.2);
+  border-radius:4px;padding:8px 12px;margin:7px 0;font-size:11px;color:var(--med)}
+.g-tbl{width:100%;border-collapse:collapse;margin:7px 0;font-size:11px}
+.g-tbl th{background:var(--s3);color:var(--dim);font-weight:600;
+  padding:4px 9px;text-align:left;border-bottom:1px solid var(--b1)}
+.g-tbl td{padding:3px 9px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--med)}
+.g-tbl td:first-child{font-family:var(--mono);color:var(--speed)}
+.act{background:var(--s2);border:1px solid var(--b1);border-radius:4px;margin:5px 0;padding:8px 11px}
+.act-lbl{font-size:10px;color:var(--gold);font-weight:600;margin-bottom:3px}
+.act-rx{font-family:var(--mono);font-size:11px;color:var(--speed);word-break:break-all}
+
+/* ── RIGHT PANEL ── */
+.r-title{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--b1)}
+.r-sec{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);margin:8px 0 4px;padding-bottom:2px;
+  border-bottom:1px solid rgba(255,255,255,.04)}
+.r-legend{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.r-leg{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--dim)}
+.r-dot{width:9px;height:9px;border-radius:2px;border:1px solid}
+.tog-row{display:flex;align-items:center;gap:6px;padding:3px 3px;
+  border-radius:3px;margin-bottom:2px;transition:background .1s}
+.tog-row:hover{background:rgba(255,255,255,.03)}
+.tog-btn{width:21px;height:21px;border:1px solid var(--b2);border-radius:3px;
+  background:var(--s2);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;font-size:10px;flex-shrink:0;
+  transition:all .15s;user-select:none;-webkit-user-select:none}
+.tog-btn.inc{background:var(--inc-bg);border-color:var(--inc);color:var(--inc)}
+.tog-btn.exc{background:var(--exc-bg);border-color:var(--exc);color:var(--exc)}
+.tog-btn.neu{color:var(--dim)}
+.tog-lbl{font-size:11px;color:var(--med);flex:1;cursor:pointer;
+  user-select:none;-webkit-user-select:none}
+.tog-lbl.inc{color:var(--inc)}
+.tog-lbl.exc{color:var(--exc)}
+
+/* ── TOAST ── */
+.toast{background:var(--s2);border:1px solid var(--inc);border-radius:4px;
+  bottom:20px;color:var(--inc);font-size:11px;font-weight:700;left:50%;
+  letter-spacing:1px;opacity:0;padding:9px 22px;pointer-events:none;
+  position:fixed;text-transform:uppercase;
+  transform:translateX(-50%) translateY(8px);
+  transition:opacity .2s,transform .2s;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">POE2 <span>REGEX</span></div>
+  <div class="hdr-btns">
+    <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+    <button class="btn btn-copy" onclick="copyRegex()">⎘ Copy</button>
+  </div>
+</div>
+
+<!-- GLOBAL SEARCH -->
+<div class="gsearch">
+  <span class="gsearch-ico">🔍</span>
+  <input class="gsearch-in" id="gsi" type="text"
+    placeholder="Search modifiers, base items, tier names…"
+    oninput="onSearch(this.value)"
+    onblur="setTimeout(()=>document.getElementById('gsr').classList.remove('show'),200)">
+  <div class="gsearch-res" id="gsr"></div>
+</div>
+
+<!-- REGEX OUTPUT -->
+<div class="rx-wrap">
+  <div class="rx-box">
+    <div class="rx-line" id="rx-out" onclick="copyRegex()">
+      <span class="rx-empty">Select modifiers and/or base items below…</span>
+    </div>
+    <div class="rx-bottom">
+      <div class="rx-len">Length: <b id="rx-len">0</b> / 250</div>
+      <div class="rx-hint" id="rx-hint"></div>
+    </div>
+    <div class="rx-plain" id="rx-plain" style="display:none"></div>
+  </div>
+</div>
+
+<!-- PILLS -->
+<div class="pills" id="pills"></div>
+
+<!-- ITEM PROPERTIES -->
+<div class="props-bar">
+  <div class="pg">
+    <div class="pg-lbl">Rarity</div>
+    <div class="pchips">
+      <div class="pchip" id="p-rare"   onclick="togProp('p-rare','i.+y: r')">Rare</div>
+      <div class="pchip" id="p-magic"  onclick="togProp('p-magic','i.+y: m')">Magic</div>
+      <div class="pchip" id="p-normal" onclick="togProp('p-normal','i.+y: n')">Normal</div>
+    </div>
+  </div>
+  <div class="pg">
+    <div class="pg-lbl">Quality</div>
+    <div class="pchips">
+      <div class="pchip" id="p-qany" onclick="togProp('p-qany','q: [1-9]')">Any</div>
+      <div class="pchip" id="p-q20"  onclick="togProp('p-q20','q: 20')">20%</div>
+    </div>
+  </div>
+  <div class="pg">
+    <div class="pg-lbl">Sockets</div>
+    <div class="pchips">
+      <div class="pchip" id="p-s1" onclick="togProp('p-s1','sock: 1')">1</div>
+      <div class="pchip" id="p-s2" onclick="togProp('p-s2','sock: 2')">2</div>
+      <div class="pchip" id="p-s3" onclick="togProp('p-s3','sock: [3-4]')">3+</div>
+    </div>
+  </div>
+  <div class="pg">
+    <div class="pg-lbl">Item Level</div>
+    <div class="rpair">
+      <input type="number" id="ilvl-min" placeholder="min" min="1" max="100" oninput="updateRegex()">
+      <span class="rsep">–</span>
+      <input type="number" id="ilvl-max" placeholder="max" min="1" max="100" oninput="updateRegex()">
+    </div>
+  </div>
+  <div class="pg">
+    <div class="pg-lbl">Char Level</div>
+    <div class="rpair">
+      <input type="number" id="clvl-min" placeholder="min" min="1" max="100" oninput="updateRegex()">
+      <span class="rsep">–</span>
+      <input type="number" id="clvl-max" placeholder="max" min="1" max="100" oninput="updateRegex()">
+    </div>
+  </div>
+</div>
+
+<!-- DEFENCE TYPE FILTER -->
+<div class="def-bar">
+  <div class="def-hdr">
+    <span class="def-title">Defence Base Type</span>
+    <span class="def-hint">Select to filter Base Items list + show only matching items</span>
+  </div>
+  <div class="def-chips">
+    <div class="dchip" data-def="str"  onclick="togDef(this)">🛡 Armour</div>
+    <div class="dchip" data-def="dex"  onclick="togDef(this)">👟 Evasion</div>
+    <div class="dchip" data-def="int"  onclick="togDef(this)">✨ Energy Shield</div>
+    <div class="dchip" data-def="sd"   onclick="togDef(this)">🛡👟 Arm+Eva</div>
+    <div class="dchip" data-def="si"   onclick="togDef(this)">🛡✨ Arm+ES</div>
+    <div class="dchip" data-def="di"   onclick="togDef(this)">👟✨ Eva+ES</div>
+    <div class="dchip" data-def="sdi"  onclick="togDef(this)">🛡👟✨ All three</div>
+  </div>
+</div>
+
+<!-- WEAPON EXCLUDE -->
+<div class="weap-bar">
+  <div class="weap-hdr">
+    <span class="weap-title">Exclude Weapon Types</span>
+    <div class="weap-btns">
+      <button class="wbtn" onclick="weapAll()">✗ All Weapons</button>
+      <button class="wbtn clear" onclick="weapClear()">Clear</button>
+    </div>
+  </div>
+  <div class="wchips" id="wchips"></div>
+</div>
+
+<!-- MODE -->
+<div class="mode-bar">
+  <span class="mode-lbl">Mode:</span>
+  <button class="mbtn on" id="m-normal"   onclick="setMode('normal')">Standard</button>
+  <button class="mbtn"    id="m-anchor"   onclick="setMode('anchor')">^ Anchored</button>
+  <button class="mbtn"    id="m-boundary" onclick="setMode('boundary')">\b Boundary</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on"  onclick="switchTab('mods')">⚡ Modifiers</button>
+  <button class="tab"     onclick="switchTab('bases')">🛡 Base Items</button>
+  <button class="tab"     onclick="switchTab('decoder')">🔍 Decoder</button>
+  <button class="tab"     onclick="switchTab('guide')">📖 Guide</button>
+</div>
+
+<div class="layout">
+<div class="col-l">
+
+<!-- MODIFIERS -->
+<div class="tcontent on" id="tc-mods"><div id="mod-list"></div></div>
+
+<!-- BASE ITEMS -->
+<div class="tcontent" id="tc-bases">
+  <div id="base-helmet-sec" class="base-sec">
+    <div class="base-hdr">
+      <span class="base-title">⛑ Helmets</span>
+      <input class="base-srch" placeholder="Search helmets…"
+        oninput="srchBase('helmet',this.value)">
+    </div>
+    <div class="base-filters">
+      <button class="bfb on" onclick="filterBase('helmet','all',this)">All</button>
+      <button class="bfb"    onclick="filterBase('helmet','str',this)">Str</button>
+      <button class="bfb"    onclick="filterBase('helmet','dex',this)">Dex</button>
+      <button class="bfb"    onclick="filterBase('helmet','int',this)">Int</button>
+      <button class="bfb"    onclick="filterBase('helmet','sd',this)">Str/Dex</button>
+      <button class="bfb"    onclick="filterBase('helmet','si',this)">Str/Int</button>
+      <button class="bfb"    onclick="filterBase('helmet','di',this)">Dex/Int</button>
+      <div class="lv-rng">
+        <span>Lv</span>
+        <input type="number" id="lv-helmet-min" placeholder="1"  oninput="filterLv('helmet')">
+        <span>–</span>
+        <input type="number" id="lv-helmet-max" placeholder="100" oninput="filterLv('helmet')">
+      </div>
+    </div>
+    <div class="base-grid" id="bg-helmet"></div>
+  </div>
+
+  <div id="base-body-sec" class="base-sec">
+    <div class="base-hdr">
+      <span class="base-title">🧥 Body Armour</span>
+      <input class="base-srch" placeholder="Search body…"
+        oninput="srchBase('body',this.value)">
+    </div>
+    <div class="base-filters">
+      <button class="bfb on" onclick="filterBase('body','all',this)">All</button>
+      <button class="bfb"    onclick="filterBase('body','str',this)">Str</button>
+      <button class="bfb"    onclick="filterBase('body','dex',this)">Dex</button>
+      <button class="bfb"    onclick="filterBase('body','int',this)">Int</button>
+      <button class="bfb"    onclick="filterBase('body','sd',this)">Str/Dex</button>
+      <button class="bfb"    onclick="filterBase('body','si',this)">Str/Int</button>
+      <button class="bfb"    onclick="filterBase('body','di',this)">Dex/Int</button>
+      <button class="bfb"    onclick="filterBase('body','sdi',this)">All3</button>
+      <div class="lv-rng">
+        <span>Lv</span>
+        <input type="number" id="lv-body-min" placeholder="1"   oninput="filterLv('body')">
+        <span>–</span>
+        <input type="number" id="lv-body-max" placeholder="100" oninput="filterLv('body')">
+      </div>
+    </div>
+    <div class="base-grid" id="bg-body"></div>
+  </div>
+
+  <div id="base-gloves-sec" class="base-sec">
+    <div class="base-hdr">
+      <span class="base-title">🧤 Gloves</span>
+      <input class="base-srch" placeholder="Search gloves…"
+        oninput="srchBase('gloves',this.value)">
+    </div>
+    <div class="base-filters">
+      <button class="bfb on" onclick="filterBase('gloves','all',this)">All</button>
+      <button class="bfb"    onclick="filterBase('gloves','str',this)">Str</button>
+      <button class="bfb"    onclick="filterBase('gloves','dex',this)">Dex</button>
+      <button class="bfb"    onclick="filterBase('gloves','int',this)">Int</button>
+      <button class="bfb"    onclick="filterBase('gloves','sd',this)">Str/Dex</button>
+      <button class="bfb"    onclick="filterBase('gloves','si',this)">Str/Int</button>
+      <button class="bfb"    onclick="filterBase('gloves','di',this)">Dex/Int</button>
+      <div class="lv-rng">
+        <span>Lv</span>
+        <input type="number" id="lv-gloves-min" placeholder="1"   oninput="filterLv('gloves')">
+        <span>–</span>
+        <input type="number" id="lv-gloves-max" placeholder="100" oninput="filterLv('gloves')">
+      </div>
+    </div>
+    <div class="base-grid" id="bg-gloves"></div>
+  </div>
+
+  <div id="base-boots-sec" class="base-sec">
+    <div class="base-hdr">
+      <span class="base-title">👢 Boots</span>
+      <input class="base-srch" placeholder="Search boots…"
+        oninput="srchBase('boots',this.value)">
+    </div>
+    <div class="base-filters">
+      <button class="bfb on" onclick="filterBase('boots','all',this)">All</button>
+      <button class="bfb"    onclick="filterBase('boots','str',this)">Str</button>
+      <button class="bfb"    onclick="filterBase('boots','dex',this)">Dex</button>
+      <button class="bfb"    onclick="filterBase('boots','int',this)">Int</button>
+      <button class="bfb"    onclick="filterBase('boots','sd',this)">Str/Dex</button>
+      <button class="bfb"    onclick="filterBase('boots','si',this)">Str/Int</button>
+      <button class="bfb"    onclick="filterBase('boots','di',this)">Dex/Int</button>
+      <div class="lv-rng">
+        <span>Lv</span>
+        <input type="number" id="lv-boots-min" placeholder="1"   oninput="filterLv('boots')">
+        <span>–</span>
+        <input type="number" id="lv-boots-max" placeholder="100" oninput="filterLv('boots')">
+      </div>
+    </div>
+    <div class="base-grid" id="bg-boots"></div>
+  </div>
+</div>
+
+<!-- DECODER -->
+<div class="tcontent" id="tc-decoder">
+  <div class="dec-wrap">
+    <div class="dec-title">🔍 Regex Decoder</div>
+    <div class="dec-sub">Paste any POE2 regex — get plain language explanation of every token.</div>
+    <textarea class="dec-in" id="dec-in"
+      placeholder='"i.+mov|resi|co.+res|nymph&#39;s"&#10;&#10;Paste Act filters, community strings, anything…'></textarea>
+    <button class="dec-btn" onclick="decode()">Decode →</button>
+    <div class="dec-results" id="dec-out"></div>
+  </div>
+</div>
+
+<!-- GUIDE -->
+<div class="tcontent" id="tc-guide">
+  <div class="guide">
+    <div class="g-h1">📖 POE2 Regex Builder — Guide</div>
+    <div class="g-text">Generates regex for POE2 vendor &amp; stash search. PS5 supports <b style="color:var(--gold)">250 characters</b>. Tap the regex output to copy.</div>
+
+    <div class="g-h2">Quick Start</div>
+    <div class="g-step"><div class="g-num">1</div><div class="g-desc"><b>⚡ Modifiers tab:</b> Check a modifier → simple token added instantly. Tap <b>▼ tiers</b> for precise tier selection.</div></div>
+    <div class="g-step"><div class="g-num">2</div><div class="g-desc"><b>Right panel:</b> Click item classes → <b style="color:var(--inc)">✓ Include</b> (green) or <b style="color:var(--exc)">✗ Exclude</b> (red). Click 3× to reset.</div></div>
+    <div class="g-step"><div class="g-num">3</div><div class="g-desc"><b>🛡 Base Items tab:</b> Tap item names to include (green). Long-press or tap again for exclude (red). Use Defence Type filter to show only Evasion+ES items etc.</div></div>
+    <div class="g-step"><div class="g-num">4</div><div class="g-desc"><b>Copy</b> the regex and paste into POE2 vendor or stash search on PS5.</div></div>
+
+    <div class="g-h2">Regex Techniques</div>
+    <table class="g-tbl">
+      <tr><th>Pattern</th><th>Meaning</th><th>Example</th></tr>
+      <tr><td>a|b</td><td>OR — matches a or b</td><td>fi.+res|co.+res</td></tr>
+      <tr><td>(?:a|b)</td><td>Non-capturing group (saves chars!)</td><td>(?:fi|co).+res</td></tr>
+      <tr><td>.+</td><td>One or more of any character</td><td>fi.+res</td></tr>
+      <tr><td>\d+</td><td>One or more digits</td><td>\d+% = any %</td></tr>
+      <tr><td>[5-9]</td><td>Any digit in range</td><td>[6-7][0-9] = 60–79</td></tr>
+      <tr><td>^</td><td>Start of line anchor</td><td>^Wayfarer</td></tr>
+      <tr><td>\b</td><td>Word boundary</td><td>\blife\b</td></tr>
+      <tr><td>!</td><td>POE2 exclude</td><td>!bow</td></tr>
+      <tr><td>"x" "y"</td><td>AND — must match both</td><td>"s:(gl)" "resi"</td></tr>
+    </table>
+
+    <div class="g-h2">Resistance Compression</div>
+    <table class="g-tbl">
+      <tr><th>Selected</th><th>Output</th><th>Chars</th></tr>
+      <tr><td>Fire only</td><td>fi.+res</td><td>7</td></tr>
+      <tr><td>Fire + Cold</td><td>(?:fi|co).+res</td><td>14</td></tr>
+      <tr><td>Fire+Cold+Lightning</td><td>(?:fi|co|li).+res</td><td>17</td></tr>
+      <tr><td>All 4 resistances</td><td>resi</td><td>4 🏆</td></tr>
+    </table>
+
+    <div class="g-h2">Act Vendor Filters (Community)</div>
+    <div class="act"><div class="act-lbl">Act 1</div><div class="act-rx">"i.+mov|^ad.*ph.*da|^\d.*ph.*da|^\+.*ills$|lacquered|studded|co.+res"</div></div>
+    <div class="act"><div class="act-lbl">Act 2</div><div class="act-rx">"li.+res|^\+.*ills$|i.+mov|nymph's|o-wisp's|sylph's|\d [cfl].+da"</div></div>
+    <div class="act"><div class="act-lbl">Act 3</div><div class="act-rx">"i.+mov|resi|^\+.*ills$|\d [cfl].+da|nymph's|sylph's|cherub's"</div></div>
+    <div class="act"><div class="act-lbl">Act 4</div><div class="act-rx">"i.+mov|resi|^\+.*ills$|\d [cfl].+da|^\d.*ph.*da|nymph's|sylph's|cherub's"</div></div>
+    <div class="g-note">💡 Paste any of these into the <b>🔍 Decoder</b> tab to understand what each part means!</div>
+
+    <div class="g-h2">Exclude All Weapons</div>
+    <div class="g-code">"!(s:.+(sc|mac|ax|sw|bow|cl|da|stav|wa|shie|quiv))" "resi"</div>
+    <div class="g-text">Use the Exclude Weapons bar — click "✗ All Weapons" to auto-exclude everything except armour &amp; jewellery.</div>
+
+    <div class="g-h2">Offline on iPad</div>
+    <div class="g-step"><div class="g-num">1</div><div class="g-desc">Download the HTML file to your <b>Files App</b></div></div>
+    <div class="g-step"><div class="g-num">2</div><div class="g-desc">Open it in <b>Safari</b> — works 100% offline</div></div>
+    <div class="g-step"><div class="g-num">3</div><div class="g-desc">Tap Share → <b>"Add to Home Screen"</b> for app-like experience</div></div>
+  </div>
+</div>
+
+</div><!-- /col-l -->
+
+<!-- RIGHT: SLOTS -->
+<div class="col-r">
+  <div class="r-title">Item Class</div>
+  <div class="r-legend">
+    <div class="r-leg"><div class="r-dot" style="background:var(--inc-bg);border-color:var(--inc)"></div>Include</div>
+    <div class="r-leg"><div class="r-dot" style="background:var(--exc-bg);border-color:var(--exc)"></div>Exclude</div>
+  </div>
+  <div style="font-size:9px;color:var(--dim);margin-bottom:7px">Tap: neutral → ✓ → ✗ → neutral</div>
+  <div class="r-sec">Equipment</div>
+  <div id="sl-equip"></div>
+  <div class="r-sec">Jewellery</div>
+  <div id="sl-jewel"></div>
+  <div class="r-sec">2H Weapons</div>
+  <div id="sl-2h"></div>
+  <div class="r-sec">1H Weapons</div>
+  <div id="sl-1h"></div>
+  <div class="r-sec">Off-hand</div>
+  <div id="sl-offhand"></div>
+</div>
+</div><!-- /layout -->
+
+<div class="toast" id="toast">✓ Copied!</div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════════════════
+const CMAP={fire:'#f97316',cold:'#38bdf8',light:'#fbbf24',chaos:'#b47aff',
+            life:'#f87171',es:'#818cf8',phys:'#94a3b8',speed:'#34d399',gold:'#c8a44a'};
+
+const SLOTS={
+  equip:  [{id:'gl',l:'Gloves'},{id:'boo',l:'Boots'},{id:'bod',l:'Body Armour'},{id:'he',l:'Helmets'}],
+  jewel:  [{id:'amu',l:'Amulets'},{id:'rin',l:'Rings'},{id:'bel',l:'Belts'}],
+  '2h':   [{id:'qua',l:'Quarterstaves'},{id:'bow',l:'Bows'},{id:'stav',l:'Staves'},{id:'spe',l:'Spears'}],
+  '1h':   [{id:'wan',l:'Wands'},{id:'sc',l:'Sceptres'},{id:'mac',l:'Maces'},{id:'ax',l:'Axes'},{id:'sw',l:'Swords'}],
+  offhand:[{id:'shie',l:'Shields'},{id:'quiv',l:'Quivers'},{id:'tal',l:'Talismans'}],
+};
+
+const WEAP=[
+  {id:'ax',l:'Axe'},{id:'mac',l:'Mace'},{id:'sw',l:'Sword'},
+  {id:'stav',l:'Staff'},{id:'sc',l:'Sceptre'},{id:'cl',l:'Claw'},
+  {id:'bow',l:'Bow'},{id:'wa',l:'Wand'},{id:'da',l:'Dagger'},
+  {id:'shie',l:'Shield'},{id:'quiv',l:'Quiver'},
+];
+
+const BASES={
+  helmet:[
+    {n:'Rusted Greathelm',lv:0,t:'str'},{n:'Soldier Greathelm',lv:12,t:'str'},
+    {n:'Wrapped Greathelm',lv:16,t:'str'},{n:'Spired Greathelm',lv:27,t:'str'},
+    {n:'Elite Greathelm',lv:33,t:'str'},{n:'Warrior Greathelm',lv:36,t:'str'},
+    {n:'Corroded Greathelm',lv:45,t:'str'},{n:'Mercenary Greathelm',lv:48,t:'str'},
+    {n:'Homeguard Greathelm',lv:51,t:'str'},{n:'Elegant Greathelm',lv:55,t:'str'},
+    {n:'Noble Greathelm',lv:59,t:'str'},{n:'Warmonger Greathelm',lv:65,t:'str'},
+    {n:'Masked Greathelm',lv:70,t:'str'},{n:'Paragon Greathelm',lv:75,t:'str'},
+    {n:'Shabby Hood',lv:0,t:'dex'},{n:'Felt Cap',lv:10,t:'dex'},
+    {n:'Lace Hood',lv:16,t:'dex'},{n:'Hunter Hood',lv:33,t:'dex'},
+    {n:'Rotted Hood',lv:45,t:'dex'},{n:'Corsair Cap',lv:46,t:'dex'},
+    {n:'Wool Cap',lv:48,t:'dex'},{n:'Leatherbound Hood',lv:50,t:'dex'},
+    {n:'Narrow Hood',lv:51,t:'dex'},{n:'Wrapped Cap',lv:55,t:'dex'},
+    {n:'Deerstalker Hood',lv:59,t:'dex'},{n:'Woven Cap',lv:65,t:'dex'},
+    {n:'Desert Cap',lv:70,t:'dex'},{n:'Trapper Hood',lv:75,t:'dex'},
+    {n:'Twig Circlet',lv:0,t:'int'},{n:'Iron Crown',lv:5,t:'int'},
+    {n:'Wicker Tiara',lv:10,t:'int'},{n:'Beaded Circlet',lv:16,t:'int'},
+    {n:'Chain Tiara',lv:26,t:'int'},{n:'Feathered Tiara',lv:33,t:'int'},
+    {n:'Heavy Crown',lv:33,t:'int'},{n:'Gold Circlet',lv:40,t:'int'},
+    {n:'Druidic Circlet',lv:45,t:'int'},{n:'Avian Tiara',lv:48,t:'int'},
+    {n:'Jade Tiara',lv:50,t:'int'},{n:'Desert Circlet',lv:51,t:'int'},
+    {n:'Sandsworn Tiara',lv:55,t:'int'},{n:'Jungle Tiara',lv:59,t:'int'},
+    {n:'Skycrown Tiara',lv:65,t:'int'},{n:'Sorcerous Tiara',lv:70,t:'int'},
+    {n:'Kamasan Tiara',lv:75,t:'int'},{n:'Ancestral Tiara',lv:80,t:'int'},
+    {n:'Brimmed Helm',lv:5,t:'sd'},{n:'Guarded Helm',lv:11,t:'sd'},
+    {n:'Visored Helm',lv:16,t:'sd'},{n:'Cowled Helm',lv:26,t:'sd'},
+    {n:'Shielded Helm',lv:33,t:'sd'},{n:'Domed Helm',lv:45,t:'sd'},
+    {n:'Closed Helm',lv:46,t:'sd'},{n:'Engraved Helm',lv:48,t:'sd'},
+    {n:'Soldier Helm',lv:51,t:'sd'},{n:'Cabalist Helm',lv:54,t:'sd'},
+    {n:'Gladiatoral Helm',lv:59,t:'sd'},{n:'Warded Helm',lv:65,t:'sd'},
+    {n:'Cryptic Helm',lv:70,t:'sd'},{n:'Champion Helm',lv:75,t:'sd'},
+    {n:'Horned Crown',lv:0,t:'si'},{n:'Cultist Crown',lv:16,t:'si'},
+    {n:'Martyr Crown',lv:28,t:'si'},{n:'Spiritbone Crown',lv:46,t:'si'},
+    {n:'Mailed Crown',lv:45,t:'si'},{n:'Forest Crown',lv:48,t:'si'},
+    {n:'Zealot Crown',lv:51,t:'si'},{n:'Hallowed Crown',lv:55,t:'si'},
+    {n:'Inquisitor Crown',lv:59,t:'si'},{n:'Druidic Crown',lv:65,t:'si'},
+    {n:'Saintly Crown',lv:70,t:'si'},{n:'Divine Crown',lv:75,t:'si'},
+    {n:'Hewn Mask',lv:5,t:'di'},{n:'Face Mask',lv:10,t:'di'},
+    {n:'Hooded Mask',lv:16,t:'di'},{n:'Veiled Mask',lv:28,t:'di'},
+    {n:'Tribal Mask',lv:33,t:'di'},{n:'Oak Mask',lv:45,t:'di'},
+    {n:'Solid Mask',lv:46,t:'di'},{n:'Bandit Mask',lv:48,t:'di'},
+    {n:'Skulking Mask',lv:51,t:'di'},{n:'Pariah Mask',lv:54,t:'di'},
+    {n:'Avian Mask',lv:59,t:'di'},{n:'Brigand Mask',lv:65,t:'di'},
+    {n:'Faridun Mask',lv:70,t:'di'},{n:'Soaring Mask',lv:75,t:'di'},
+  ],
+  body:[
+    {n:'Rusted Cuirass',lv:0,t:'str'},{n:'Fur Plate',lv:0,t:'str'},
+    {n:'Iron Cuirass',lv:11,t:'str'},{n:'Raider Plate',lv:16,t:'str'},
+    {n:'Maraketh Cuirass',lv:20,t:'str'},{n:'Steel Plate',lv:27,t:'str'},
+    {n:'Explorer Armour',lv:33,t:'str'},{n:'Full Plate',lv:33,t:'str'},
+    {n:'Barbarian Plate',lv:45,t:'str'},{n:'Rugged Cuirass',lv:48,t:'str'},
+    {n:'Sandsworn Cuirass',lv:51,t:'str'},{n:'Elegant Plate',lv:54,t:'str'},
+    {n:'Heavy Plate',lv:59,t:'str'},{n:'Stone Cuirass',lv:62,t:'str'},
+    {n:'Soldier Cuirass',lv:65,t:'str'},{n:'Ornate Plate',lv:70,t:'str'},
+    {n:'Utzaal Cuirass',lv:75,t:'str'},{n:'Warlord Cuirass',lv:80,t:'str'},
+    {n:'Leather Vest',lv:0,t:'dex'},{n:'Quilted Vest',lv:0,t:'dex'},
+    {n:'Pathfinder Coat',lv:11,t:'dex'},{n:'Shrouded Vest',lv:16,t:'dex'},
+    {n:'Rhoahide Coat',lv:22,t:'dex'},{n:'Studded Vest',lv:26,t:'dex'},
+    {n:"Scout's Vest",lv:33,t:'dex'},{n:'Serpentscale Coat',lv:36,t:'dex'},
+    {n:'Patchwork Vest',lv:45,t:'dex'},{n:'Hunting Coat',lv:48,t:'dex'},
+    {n:'Riding Coat',lv:51,t:'dex'},{n:'Layered Vest',lv:54,t:'dex'},
+    {n:'Runner Vest',lv:59,t:'dex'},{n:'Lizardscale Coat',lv:62,t:'dex'},
+    {n:'Swiftstalker Coat',lv:65,t:'dex'},{n:'Slipstrike Vest',lv:70,t:'dex'},
+    {n:'Wyrmscale Coat',lv:75,t:'dex'},{n:'Corsair Coat',lv:80,t:'dex'},
+    {n:'Feathered Robe',lv:0,t:'int'},{n:'Tattered Robe',lv:0,t:'int'},
+    {n:"Hexer's Robe",lv:11,t:'int'},{n:'Bone Raiment',lv:16,t:'int'},
+    {n:'Silk Robe',lv:22,t:'int'},{n:'Keth Raiment',lv:28,t:'int'},
+    {n:'Votive Raiment',lv:33,t:'int'},{n:'Altar Robe',lv:40,t:'int'},
+    {n:'Avian Robe',lv:45,t:'int'},{n:'Elementalist Robe',lv:46,t:'int'},
+    {n:"Cursespeaker's Robe",lv:48,t:'int'},{n:'Luxurious Robe',lv:51,t:'int'},
+    {n:'River Raiment',lv:54,t:'int'},{n:"Adherent's Raiment",lv:59,t:'int'},
+    {n:'Ceremonial Robe',lv:62,t:'int'},{n:'Vile Robe',lv:65,t:'int'},
+    {n:'Flowing Raiment',lv:70,t:'int'},{n:'Sacramental Robe',lv:75,t:'int'},
+    {n:'Chain Mail',lv:0,t:'sd'},{n:'Rogue Armour',lv:11,t:'sd'},
+    {n:'Vagabond Armour',lv:16,t:'sd'},{n:'Cloaked Mail',lv:26,t:'sd'},
+    {n:'Scale Mail',lv:37,t:'sd'},{n:'Scoundrel Armour',lv:48,t:'sd'},
+    {n:'Knight Armour',lv:46,t:'sd'},{n:'Ancestral Mail',lv:50,t:'sd'},
+    {n:'Wanderer Armour',lv:51,t:'sd'},{n:'Mantled Mail',lv:55,t:'sd'},
+    {n:'Trailblazer Armour',lv:59,t:'sd'},{n:'Golden Mail',lv:62,t:'sd'},
+    {n:'Dastard Armour',lv:65,t:'sd'},{n:'Shrouded Mail',lv:70,t:'sd'},
+    {n:'Death Mail',lv:75,t:'sd'},
+    {n:'Pilgrim Vestments',lv:0,t:'si'},{n:'Pelt Mantle',lv:10,t:'si'},
+    {n:'Mail Vestments',lv:16,t:'si'},{n:'Shaman Mantle',lv:28,t:'si'},
+    {n:'Ironclad Vestments',lv:33,t:'si'},{n:'Sacrificial Mantle',lv:36,t:'si'},
+    {n:'Templar Vestments',lv:45,t:'si'},{n:'Cleric Vestments',lv:46,t:'si'},
+    {n:'Bearskin Mantle',lv:48,t:'si'},{n:'Tideseer Mantle',lv:51,t:'si'},
+    {n:'Chain Vestments',lv:51,t:'si'},{n:'Occultist Mantle',lv:55,t:'si'},
+    {n:'Plated Vestments',lv:59,t:'si'},{n:'Heartcarver Mantle',lv:62,t:'si'},
+    {n:'Wolfskin Mantle',lv:65,t:'si'},{n:'Conjurer Mantle',lv:70,t:'si'},
+    {n:'Death Mantle',lv:75,t:'si'},
+    {n:'Hermit Garb',lv:0,t:'di'},{n:'Waxed Jacket',lv:11,t:'di'},
+    {n:'Marabout Garb',lv:16,t:'di'},{n:'Wayfarer Jacket',lv:28,t:'di'},
+    {n:'Anchorite Garb',lv:33,t:'di'},{n:"Scalper's Jacket",lv:39,t:'di'},
+    {n:'Ascetic Garb',lv:45,t:'di'},{n:'Oiled Jacket',lv:48,t:'di'},
+    {n:'Smuggler Coat',lv:48,t:'di'},{n:'Evangelist Garb',lv:51,t:'di'},
+    {n:'Itinerant Jacket',lv:55,t:'di'},{n:'Hatungo Garb',lv:59,t:'di'},
+    {n:"Hawker's Jacket",lv:62,t:'di'},{n:'Sleek Jacket',lv:65,t:'di'},
+    {n:'Rambler Jacket',lv:70,t:'di'},{n:"Falconer's Jacket",lv:75,t:'di'},
+    {n:'Sacrificial Regalia',lv:65,t:'sdi'},
+  ],
+  gloves:[
+    {n:'Stocky Mitts',lv:0,t:'str'},{n:'Riveted Mitts',lv:11,t:'str'},
+    {n:'Tempered Mitts',lv:16,t:'str'},{n:'Bolstered Mitts',lv:27,t:'str'},
+    {n:'Moulded Mitts',lv:33,t:'str'},{n:'Plated Mitts',lv:45,t:'str'},
+    {n:'Elegant Mitts',lv:51,t:'str'},{n:'Ancient Mitts',lv:54,t:'str'},
+    {n:'Feathered Mitts',lv:59,t:'str'},{n:'Knightly Mitts',lv:65,t:'str'},
+    {n:'Ornate Mitts',lv:70,t:'str'},{n:'Vaal Mitts',lv:75,t:'str'},
+    {n:'Massive Mitts',lv:80,t:'str'},
+    {n:'Suede Bracers',lv:0,t:'dex'},{n:'Firm Bracers',lv:11,t:'dex'},
+    {n:'Bound Bracers',lv:16,t:'dex'},{n:'Sectioned Bracers',lv:28,t:'dex'},
+    {n:'Spined Bracers',lv:33,t:'dex'},{n:'Hunting Bracers',lv:45,t:'dex'},
+    {n:'Fine Bracers',lv:46,t:'dex'},{n:'Swift Bracers',lv:51,t:'dex'},
+    {n:'Refined Bracers',lv:55,t:'dex'},{n:'Spiked Bracers',lv:59,t:'dex'},
+    {n:'Stalking Bracers',lv:65,t:'dex'},{n:'Grand Bracers',lv:70,t:'dex'},
+    {n:'Barbed Bracers',lv:75,t:'dex'},
+    {n:'Torn Gloves',lv:0,t:'int'},{n:'Sombre Gloves',lv:12,t:'int'},
+    {n:'Stitched Gloves',lv:16,t:'int'},{n:'Jewelled Gloves',lv:26,t:'int'},
+    {n:'Intricate Gloves',lv:33,t:'int'},{n:'Ominous Gloves',lv:45,t:'int'},
+    {n:'Pauascale Gloves',lv:46,t:'int'},{n:'Embroidered Gloves',lv:51,t:'int'},
+    {n:'Baroque Gloves',lv:55,t:'int'},{n:'Gold Gloves',lv:59,t:'int'},
+    {n:'Grim Gloves',lv:65,t:'int'},{n:'Opulent Gloves',lv:70,t:'int'},
+    {n:'Vaal Gloves',lv:75,t:'int'},{n:'Sirenscale Gloves',lv:80,t:'int'},
+    {n:'Ringmail Gauntlets',lv:6,t:'sd'},{n:'Layered Gauntlets',lv:16,t:'sd'},
+    {n:'Doubled Gauntlets',lv:33,t:'sd'},{n:'Ironmail Gauntlets',lv:45,t:'sd'},
+    {n:'Plate Gauntlets',lv:46,t:'sd'},{n:'Captain Gauntlets',lv:51,t:'sd'},
+    {n:'Zealot Gauntlets',lv:59,t:'sd'},{n:'Steelmail Gauntlets',lv:65,t:'sd'},
+    {n:'Commander Gauntlets',lv:70,t:'sd'},{n:'Cultist Gauntlets',lv:75,t:'sd'},
+    {n:'Rope Cuffs',lv:5,t:'si'},{n:'Aged Cuffs',lv:16,t:'si'},
+    {n:'Goldcast Cuffs',lv:33,t:'si'},{n:'Braided Cuffs',lv:45,t:'si'},
+    {n:'Verisium Cuffs',lv:45,t:'si'},{n:'Heirloom Cuffs',lv:51,t:'si'},
+    {n:'Ornate Cuffs',lv:51,t:'si'},{n:'Bound Cuffs',lv:65,t:'si'},
+    {n:'Ancient Cuffs',lv:70,t:'si'},{n:'Gleaming Cuffs',lv:75,t:'si'},
+    {n:'Gauze Wraps',lv:0,t:'di'},{n:'Linen Wraps',lv:16,t:'di'},
+    {n:'Spiral Wraps',lv:33,t:'di'},{n:'Bandage Wraps',lv:45,t:'di'},
+    {n:'Cambric Wraps',lv:51,t:'di'},{n:'Adorned Wraps',lv:59,t:'di'},
+    {n:'War Wraps',lv:65,t:'di'},{n:'Elegant Wraps',lv:70,t:'di'},
+    {n:'Vaal Wraps',lv:75,t:'di'},
+  ],
+  boots:[
+    {n:'Rough Greaves',lv:0,t:'str'},{n:'Iron Greaves',lv:11,t:'str'},
+    {n:'Trimmed Greaves',lv:27,t:'str'},{n:'Stone Greaves',lv:33,t:'str'},
+    {n:'Plated Greaves',lv:45,t:'str'},{n:'Lionheart Greaves',lv:51,t:'str'},
+    {n:'Elegant Greaves',lv:54,t:'str'},{n:'Carved Greaves',lv:59,t:'str'},
+    {n:'Bulwark Greaves',lv:65,t:'str'},{n:'Ornate Greaves',lv:70,t:'str'},
+    {n:'Vaal Greaves',lv:75,t:'str'},{n:'Tasalian Greaves',lv:80,t:'str'},
+    {n:'Rawhide Boots',lv:0,t:'dex'},{n:'Laced Boots',lv:11,t:'dex'},
+    {n:'Embossed Boots',lv:16,t:'dex'},{n:'Steeltoe Boots',lv:28,t:'dex'},
+    {n:'Lizardscale Boots',lv:33,t:'dex'},{n:'Bound Boots',lv:45,t:'dex'},
+    {n:'Sleek Boots',lv:51,t:'dex'},{n:'Studded Boots',lv:54,t:'dex'},
+    {n:'Serpentscale Boots',lv:59,t:'dex'},{n:'Cinched Boots',lv:65,t:'dex'},
+    {n:'Cavalry Boots',lv:70,t:'dex'},{n:'Dragonscale Boots',lv:75,t:'dex'},
+    {n:'Drakeskin Boots',lv:80,t:'dex'},
+    {n:'Straw Sandals',lv:0,t:'int'},{n:'Wrapped Sandals',lv:11,t:'int'},
+    {n:'Lattice Sandals',lv:16,t:'int'},{n:'Silk Slippers',lv:27,t:'int'},
+    {n:'Feathered Sandals',lv:33,t:'int'},{n:'Laced Sandals',lv:45,t:'int'},
+    {n:'Bangled Sandals',lv:51,t:'int'},{n:'Elegant Slippers',lv:55,t:'int'},
+    {n:'Dunerunner Sandals',lv:59,t:'int'},{n:'Bound Sandals',lv:65,t:'int'},
+    {n:'Luxurious Slippers',lv:70,t:'int'},{n:'Sandsworn Sandals',lv:75,t:'int'},
+    {n:'Sekhema Sandals',lv:80,t:'int'},
+    {n:'Mail Sabatons',lv:6,t:'sd'},{n:'Braced Sabatons',lv:16,t:'sd'},
+    {n:'Stacked Sabatons',lv:33,t:'sd'},{n:'Covered Sabatons',lv:46,t:'sd'},
+    {n:'Soldiering Sabatons',lv:45,t:'sd'},{n:'Goldwork Sabatons',lv:51,t:'sd'},
+    {n:'Bastion Sabatons',lv:59,t:'sd'},{n:'Veteran Sabatons',lv:65,t:'sd'},
+    {n:'Noble Sabatons',lv:70,t:'sd'},{n:'Fortress Sabatons',lv:75,t:'sd'},
+    {n:'Padded Leggings',lv:5,t:'si'},{n:'Secured Leggings',lv:16,t:'si'},
+    {n:'Weaver Leggings',lv:45,t:'si'},{n:'Adherent Leggings',lv:45,t:'si'},
+    {n:'Bound Leggings',lv:51,t:'si'},{n:'Shamanistic Leggings',lv:59,t:'si'},
+    {n:'Faithful Leggings',lv:65,t:'si'},{n:'Apostle Leggings',lv:70,t:'si'},
+    {n:'Warlock Leggings',lv:75,t:'si'},
+    {n:'Frayed Shoes',lv:5,t:'di'},{n:'Threaded Shoes',lv:16,t:'di'},
+    {n:'Hunting Shoes',lv:33,t:'di'},{n:'Wayfarer Shoes',lv:45,t:'di'},
+    {n:'Silverbuckled Shoes',lv:51,t:'di'},{n:'Treerunner Shoes',lv:59,t:'di'},
+    {n:'Wanderer Shoes',lv:65,t:'di'},{n:'Charmed Shoes',lv:70,t:'di'},
+    {n:'Quickslip Shoes',lv:75,t:'di'},{n:'Daggerfoot Shoes',lv:80,t:'di'},
+  ],
+};
+
+const DEFS=[
+  {id:'move_speed',sec:'Speed',name:'Movement Speed',c:'speed',tok:'\\d+%\\s.+mov',t:[
+    {t:'T6',i:1,n:"Runner's",v:'10%'},{t:'T5',i:16,n:"Sprinter's",v:'15%'},
+    {t:'T4',i:33,n:"Stallion's",v:'20%'},{t:'T3',i:46,n:"Gazelle's",v:'25%'},
+    {t:'T2',i:65,n:"Cheetah's",v:'30%'},{t:'T1',i:82,n:"Hellion's",v:'35%'},
+  ]},
+  {id:'atk_speed',sec:'Speed',name:'Attack Speed',c:'speed',tok:'att.+spe',t:[
+    {t:'T4',i:1,n:'of Skill',v:'(5–7)%'},{t:'T3',i:22,n:'of Ease',v:'(8–10)%'},
+    {t:'T2',i:37,n:'of Mastery',v:'(11–13)%'},{t:'T1',i:60,n:'of Renown',v:'(14–16)%'},
+  ]},
+  {id:'fire_res',sec:'Resistances',name:'Fire resistance',c:'fire',tok:'fi.+res',t:[
+    {t:'T8',i:1,n:'of the Whelpling',v:'+(6–10)%'},{t:'T7',i:12,n:'of the Salamander',v:'+(11–15)%'},
+    {t:'T6',i:24,n:'of the Drake',v:'+(16–20)%'},{t:'T5',i:36,n:'of the Kiln',v:'+(21–25)%'},
+    {t:'T4',i:48,n:'of the Furnace',v:'+(26–30)%'},{t:'T3',i:60,n:'of the Volcano',v:'+(31–35)%'},
+    {t:'T2',i:71,n:'of Magma',v:'+(36–40)%'},{t:'T1',i:82,n:'of Tzteosh',v:'+(41–45)%'},
+  ]},
+  {id:'cold_res',sec:'Resistances',name:'Cold resistance',c:'cold',tok:'co.+res',t:[
+    {t:'T8',i:1,n:'of the Seal',v:'+(6–10)%'},{t:'T7',i:14,n:'of the Penguin',v:'+(11–15)%'},
+    {t:'T6',i:26,n:'of the Narwhal',v:'+(16–20)%'},{t:'T5',i:38,n:'of the Yeti',v:'+(21–25)%'},
+    {t:'T4',i:50,n:'of the Walrus',v:'+(26–30)%'},{t:'T3',i:60,n:'of the Polar Bear',v:'+(31–35)%'},
+    {t:'T2',i:71,n:'of the Ice',v:'+(36–40)%'},{t:'T1',i:82,n:'of Haast',v:'+(41–45)%'},
+  ]},
+  {id:'light_res',sec:'Resistances',name:'Lightning resistance',c:'light',tok:'li.+res',t:[
+    {t:'T8',i:1,n:'of the Cloud',v:'+(6–10)%'},{t:'T7',i:13,n:'of the Squall',v:'+(11–15)%'},
+    {t:'T6',i:25,n:'of the Storm',v:'+(16–20)%'},{t:'T5',i:37,n:'of the Thunderhead',v:'+(21–25)%'},
+    {t:'T4',i:49,n:'of the Tempest',v:'+(26–30)%'},{t:'T3',i:60,n:'of the Maelstrom',v:'+(31–35)%'},
+    {t:'T2',i:71,n:'of the Lightning',v:'+(36–40)%'},{t:'T1',i:82,n:'of Ephij',v:'+(41–45)%'},
+  ]},
+  {id:'chaos_res',sec:'Resistances',name:'Chaos resistance',c:'chaos',tok:'ch.+res',t:[
+    {t:'T6',i:1,n:'of the Magpie',v:'+(6–10)%'},{t:'T5',i:24,n:'of the Crow',v:'+(11–15)%'},
+    {t:'T4',i:48,n:'of the Raven',v:'+(16–20)%'},{t:'T3',i:60,n:'of the Raptor',v:'+(21–25)%'},
+    {t:'T2',i:71,n:'of the Harpy',v:'+(26–30)%'},{t:'T1',i:82,n:'of Ryslatha',v:'+(31–35)%'},
+  ]},
+  {id:'life',sec:'Item Modifiers',name:'Maximum Life',c:'life',tok:'\\d.+m life',t:[
+    {t:'T13',i:1,n:'Hale',v:'+(10–19)'},{t:'T12',i:6,n:'Healthy',v:'+(20–29)'},
+    {t:'T11',i:16,n:'Sanguine',v:'+(30–39)'},{t:'T10',i:24,n:'Stalwart',v:'+(40–59)'},
+    {t:'T9',i:33,n:'Stout',v:'+(60–69)'},{t:'T8',i:38,n:'Robust',v:'+(70–84)'},
+    {t:'T7',i:46,n:'Rotund',v:'+(85–99)'},{t:'T6',i:54,n:'Virile',v:'+(100–119)'},
+    {t:'T5',i:60,n:"Athlete's",v:'+(120–149)'},{t:'T4',i:65,n:'Fecund',v:'+(150–174)'},
+    {t:'T3',i:70,n:'Vigorous',v:'+(175–189)'},{t:'T2',i:75,n:'Rapturous',v:'+(190–199)'},
+    {t:'T1',i:80,n:'Prime',v:'+(200–214)'},
+  ]},
+  {id:'mana',sec:'Item Modifiers',name:'Maximum Mana',c:'es',tok:'\\d.+m mana',t:[
+    {t:'T12',i:1,n:'Beryl',v:'+(10–14)'},{t:'T11',i:6,n:'Cobalt',v:'+(15–24)'},
+    {t:'T10',i:16,n:'Azure',v:'+(25–34)'},{t:'T9',i:25,n:'Teal',v:'+(35–54)'},
+    {t:'T8',i:33,n:'Cerulean',v:'+(55–64)'},{t:'T7',i:38,n:'Aqua',v:'+(65–79)'},
+    {t:'T6',i:46,n:'Opalescent',v:'+(80–89)'},{t:'T5',i:54,n:'Gentian',v:'+(90–104)'},
+    {t:'T4',i:60,n:'Chalybeous',v:'+(105–124)'},{t:'T3',i:65,n:'Mazarine',v:'+(125–149)'},
+    {t:'T2',i:70,n:'Blue',v:'+(150–164)'},{t:'T1',i:75,n:'Zaffre',v:'+(165–179)'},
+  ]},
+  {id:'flat_es',sec:'Item Modifiers',name:'flat Energy Shield',c:'es',tok:'\\d.+ene',t:[
+    {t:'T8',i:1,n:'Shining',v:'+(10–17)'},{t:'T7',i:8,n:'Glimmering',v:'+(18–24)'},
+    {t:'T6',i:16,n:'Glittering',v:'+(25–30)'},{t:'T5',i:25,n:'Glowing',v:'+(31–35)'},
+    {t:'T4',i:33,n:'Radiating',v:'+(36–41)'},{t:'T3',i:46,n:'Pulsing',v:'+(42–47)'},
+    {t:'T2',i:54,n:'Blazing',v:'+(48–60)'},{t:'T1',i:60,n:'Dazzling',v:'+(61–73)'},
+  ]},
+  {id:'es_pct',sec:'Item Modifiers',name:'% increased Energy Shield',c:'es',tok:'incr.+ene',t:[
+    {t:'T7',i:2,n:'Protective',v:'(15–26)%'},{t:'T6',i:16,n:'Strong-Willed',v:'(27–42)%'},
+    {t:'T5',i:33,n:'Resolute',v:'(43–55)%'},{t:'T4',i:46,n:'Fearless',v:'(56–67)%'},
+    {t:'T3',i:54,n:'Dauntless',v:'(68–79)%'},{t:'T2',i:60,n:'Indomitable',v:'(80–91)%'},
+    {t:'T1',i:65,n:'Unassailable',v:'(92–100)%'},
+  ]},
+  {id:'ev_es_pct',sec:'Item Modifiers',name:'% Evasion & Energy Shield',c:'es',tok:'evas.+ene',t:[
+    {t:'T8',i:2,n:'Shadowy',v:'(15–26)%'},{t:'T7',i:16,n:'Ethereal',v:'(27–42)%'},
+    {t:'T6',i:33,n:'Unworldly',v:'(43–55)%'},{t:'T5',i:46,n:'Ephemeral',v:'(56–67)%'},
+    {t:'T4',i:54,n:'Evanescent',v:'(68–79)%'},{t:'T3',i:60,n:'Unreal',v:'(80–91)%'},
+    {t:'T2',i:65,n:'Illusory',v:'(92–100)%'},{t:'T1',i:75,n:'Incorporeal',v:'(101–110)%'},
+  ]},
+  {id:'ev_es_flat',sec:'Item Modifiers',name:'flat Evasion + flat ES',c:'es',tok:'evas.+ener',t:[
+    {t:'T8',i:1,n:"Will-o-wisp's",v:'Ev+(6–10) ES+(5–8)'},{t:'T7',i:16,n:"Nymph's",v:'Ev+(11–41) ES+(9–15)'},
+    {t:'T6',i:33,n:"Sylph's",v:'Ev+(42–64) ES+(16–21)'},{t:'T5',i:46,n:"Cherub's",v:'Ev+(65–78) ES+(22–25)'},
+    {t:'T4',i:54,n:"Spirit's",v:'Ev+(79–94) ES+(26–29)'},{t:'T3',i:60,n:"Eidolon's",v:'Ev+(95–119) ES+(30–36)'},
+    {t:'T2',i:65,n:"Apparition's",v:'Ev+(120–141) ES+(37–42)'},{t:'T1',i:75,n:"Banshee's",v:'Ev+(142–161) ES+(43–48)'},
+  ]},
+  {id:'phys_dmg',sec:'Damage',name:'Adds Physical Damage',c:'phys',tok:'ph.+att',t:[
+    {t:'T9',i:1,n:'Glinting',v:'1–3'},{t:'T8',i:8,n:'Burnished',v:'(2–3)–(4–6)'},
+    {t:'T7',i:16,n:'Polished',v:'(2–4)–(5–8)'},{t:'T6',i:33,n:'Honed',v:'(4–6)–(8–11)'},
+    {t:'T5',i:46,n:'Gleaming',v:'(5–7)–(9–13)'},{t:'T4',i:54,n:'Annealed',v:'(6–10)–(12–17)'},
+    {t:'T3',i:60,n:'Razor-sharp',v:'(7–11)–(14–20)'},{t:'T2',i:65,n:'Tempered',v:'(10–15)–(18–26)'},
+    {t:'T1',i:75,n:'Flaring',v:'(12–19)–(22–32)'},
+  ]},
+  {id:'fire_dmg',sec:'Damage',name:'Adds Fire Damage',c:'fire',tok:'fi.+att',t:[
+    {t:'T9',i:1,n:'Heated',v:'1–3'},{t:'T8',i:8,n:'Smouldering',v:'(3–5)–(6–9)'},
+    {t:'T7',i:16,n:'Smoking',v:'(6–8)–(10–13)'},{t:'T6',i:33,n:'Burning',v:'(9–11)–(14–17)'},
+    {t:'T5',i:46,n:'Flaming',v:'(12–13)–(18–20)'},{t:'T4',i:54,n:'Scorching',v:'(11–16)–(21–26)'},
+    {t:'T3',i:60,n:'Incinerating',v:'(13–19)–(27–32)'},{t:'T2',i:65,n:'Blasting',v:'(20–24)–(33–36)'},
+    {t:'T1',i:75,n:'Cremating',v:'(25–29)–(37–45)'},
+  ]},
+  {id:'cold_dmg',sec:'Damage',name:'Adds Cold Damage',c:'cold',tok:'co.+att',t:[
+    {t:'T9',i:1,n:'Frosted',v:'1–3'},{t:'T8',i:8,n:'Chilled',v:'(3–4)–(5–8)'},
+    {t:'T7',i:16,n:'Icy',v:'(5–6)–(9–11)'},{t:'T6',i:33,n:'Frigid',v:'(7–8)–(12–14)'},
+    {t:'T5',i:46,n:'Freezing',v:'(9–10)–(15–17)'},{t:'T4',i:54,n:'Frozen',v:'(11–13)–(18–21)'},
+    {t:'T3',i:60,n:'Glaciated',v:'(14–15)–(22–24)'},{t:'T2',i:65,n:'Polar',v:'(16–20)–(25–31)'},
+    {t:'T1',i:75,n:'Entombing',v:'(21–24)–(32–37)'},
+  ]},
+  {id:'light_dmg',sec:'Damage',name:'Adds Lightning Damage',c:'light',tok:'li.+att',t:[
+    {t:'T9',i:1,n:'Humming',v:'1–6'},{t:'T8',i:8,n:'Buzzing',v:'1–15'},
+    {t:'T7',i:16,n:'Snapping',v:'1–22'},{t:'T6',i:33,n:'Crackling',v:'1–27'},
+    {t:'T5',i:46,n:'Sparking',v:'1–32'},{t:'T4',i:54,n:'Arcing',v:'(1–2)–40'},
+    {t:'T3',i:60,n:'Shocking',v:'(1–2)–47'},{t:'T2',i:65,n:'Discharging',v:'(1–3)–59'},
+    {t:'T1',i:75,n:'Electrocuting',v:'(1–4)–71'},
+  ]},
+  {id:'qs_fire',sec:'Weapon Damage QS',name:'Fire Damage (QS)',c:'fire',tok:'fi.+att',t:[
+    {t:'T10',i:1,n:'Heated',v:'(2–4)–7'},{t:'T9',i:8,n:'Smouldering',v:'(6–9)–16'},
+    {t:'T8',i:16,n:'Smoking',v:'(11–17)–28'},{t:'T7',i:33,n:'Burning',v:'(19–27)–42'},
+    {t:'T6',i:46,n:'Flaming',v:'(30–37)–56'},{t:'T5',i:54,n:'Scorching',v:'(39–53)–80'},
+    {t:'T4',i:60,n:'Incinerating',v:'(56–70)–107'},{t:'T3',i:65,n:'Blasting',v:'(73–97)–149'},
+    {t:'T2',i:75,n:'Cremating',v:'(102–130)–198'},{t:'T1',i:81,n:'Carbonising',v:'(135–156)–236'},
+  ]},
+  {id:'qs_cold',sec:'Weapon Damage QS',name:'Cold Damage (QS)',c:'cold',tok:'co.+att',t:[
+    {t:'T10',i:1,n:'Frosted',v:'(2–3)–6'},{t:'T9',i:8,n:'Chilled',v:'(5–8)–14'},
+    {t:'T8',i:16,n:'Icy',v:'(10–14)–23'},{t:'T7',i:33,n:'Frigid',v:'(16–23)–35'},
+    {t:'T6',i:46,n:'Freezing',v:'(25–30)–46'},{t:'T5',i:54,n:'Frozen',v:'(32–43)–66'},
+    {t:'T4',i:60,n:'Glaciated',v:'(46–57)–88'},{t:'T3',i:65,n:'Polar',v:'(60–80)–121'},
+    {t:'T2',i:75,n:'Entombing',v:'(84–107)–161'},{t:'T1',i:81,n:'Crystalising',v:'(112–124)–189'},
+  ]},
+  {id:'qs_light',sec:'Weapon Damage QS',name:'Lightning Damage (QS)',c:'light',tok:'li.+att',t:[
+    {t:'T10',i:1,n:'Humming',v:'1–10'},{t:'T9',i:8,n:'Buzzing',v:'(1–2)–27'},
+    {t:'T8',i:16,n:'Snapping',v:'(1–3)–43'},{t:'T7',i:33,n:'Crackling',v:'(1–4)–76'},
+    {t:'T6',i:46,n:'Sparking',v:'(1–4)–88'},{t:'T5',i:54,n:'Arcing',v:'(1–6)–122'},
+    {t:'T4',i:60,n:'Shocking',v:'(1–8)–162'},{t:'T3',i:65,n:'Discharging',v:'(1–13)–231'},
+    {t:'T2',i:75,n:'Electrocuting',v:'(1–16)–300'},{t:'T1',i:81,n:'Vapourising',v:'(1–19)–358'},
+  ]},
+  {id:'elem_dmg',sec:'Weapon Damage QS',name:'% Elemental Damage',c:'light',tok:'elem.+att',t:[
+    {t:'T6',i:4,n:'Catalysing',v:'(34–47)%'},{t:'T5',i:16,n:'Infusing',v:'(48–71)%'},
+    {t:'T4',i:33,n:'Empowering',v:'(72–85)%'},{t:'T3',i:46,n:'Unleashed',v:'(86–99)%'},
+    {t:'T2',i:60,n:'Overpowering',v:'(100–119)%'},{t:'T1',i:81,n:'Devastating',v:'(120–139)%'},
+  ]},
+  {id:'melee_skills',sec:'Skills',name:'+# to Melee Skills',c:'gold',tok:'mel.+ski',t:[
+    {t:'T4',i:5,n:'of Combat',v:'+1'},{t:'T3',i:18,n:'of Dueling',v:'+2'},
+    {t:'T2',i:36,n:'of Conflict',v:'+3'},{t:'T1',i:55,n:'of Battle',v:'+4/+5'},
+  ]},
+  {id:'dex_attr',sec:'Attributes',name:'Dexterity',c:'phys',tok:'dext',t:[
+    {t:'T9',i:1,n:'of the Mongoose',v:'+(5–8)'},{t:'T8',i:11,n:'of the Lynx',v:'+(9–12)'},
+    {t:'T7',i:22,n:'of the Fox',v:'+(13–16)'},{t:'T6',i:33,n:'of the Falcon',v:'+(17–20)'},
+    {t:'T5',i:44,n:'of the Panther',v:'+(21–24)'},{t:'T4',i:55,n:'of the Leopard',v:'+(25–27)'},
+    {t:'T3',i:66,n:'of the Jaguar',v:'+(28–30)'},{t:'T2',i:74,n:'of the Phantom',v:'+(31–33)'},
+    {t:'T1',i:81,n:'of the Wind',v:'+(34–36)'},
+  ]},
+  {id:'str_attr',sec:'Attributes',name:'Strength',c:'phys',tok:'stre',t:[
+    {t:'T9',i:1,n:'of the Brute',v:'+(5–8)'},{t:'T8',i:11,n:'of the Wrestler',v:'+(9–12)'},
+    {t:'T7',i:22,n:'of the Bear',v:'+(13–16)'},{t:'T6',i:33,n:'of the Lion',v:'+(17–20)'},
+    {t:'T5',i:44,n:'of the Gorilla',v:'+(21–24)'},{t:'T4',i:55,n:'of the Goliath',v:'+(25–27)'},
+    {t:'T3',i:66,n:'of the Leviathan',v:'+(28–30)'},{t:'T2',i:74,n:'of the Titan',v:'+(31–33)'},
+    {t:'T1',i:81,n:'of the Gods',v:'+(34–36)'},
+  ]},
+  {id:'all_attr',sec:'Attributes',name:'to all Attributes',c:'phys',tok:'all attr',t:[
+    {t:'T4',i:1,n:'of the Clouds',v:'+(2–4)'},{t:'T3',i:11,n:'of the Sky',v:'+(5–7)'},
+    {t:'T2',i:22,n:'of the Meteor',v:'+(8–10)'},{t:'T1',i:33,n:'of the Comet',v:'+(11–13)'},
+  ]},
+  {id:'flask_ch',sec:'Belt',name:'% Flask Charges',c:'speed',tok:'flas.+cha',t:[
+    {t:'T6',i:2,n:'of Refilling',v:'(5–10)%'},{t:'T5',i:16,n:'of Restocking',v:'(11–16)%'},
+    {t:'T4',i:32,n:'of Replenishing',v:'(17–22)%'},{t:'T3',i:48,n:'of Pouring',v:'(23–28)%'},
+    {t:'T2',i:70,n:'of Brimming',v:'(29–34)%'},{t:'T1',i:81,n:'of Overflowing',v:'(35–40)%'},
+  ]},
+  {id:'charm_ch',sec:'Belt',name:'% Charm Charges',c:'speed',tok:'char.+cha',t:[
+    {t:'T6',i:2,n:'of Plenty',v:'(5–10)%'},{t:'T5',i:16,n:'of Surplus',v:'(11–16)%'},
+    {t:'T4',i:32,n:'of Fertility',v:'(17–22)%'},{t:'T3',i:48,n:'of Bounty',v:'(23–28)%'},
+    {t:'T2',i:70,n:'of the Harvest',v:'(29–34)%'},{t:'T1',i:81,n:'of Abundance',v:'(35–40)%'},
+  ]},
+  {id:'crit_dmg',sec:'Amulet',name:'% Crit Damage Bonus',c:'light',tok:'crit.+bon',t:[
+    {t:'T6',i:8,n:'of Ire',v:'(10–14)%'},{t:'T5',i:21,n:'of Anger',v:'(15–19)%'},
+    {t:'T4',i:31,n:'of Rage',v:'(20–24)%'},{t:'T3',i:45,n:'of Fury',v:'(25–29)%'},
+    {t:'T2',i:59,n:'of Ferocity',v:'(30–34)%'},{t:'T1',i:74,n:'of Destruction',v:'(35–39)%'},
+  ]},
+  {id:'crit_chance',sec:'Amulet',name:'% Critical Hit Chance',c:'light',tok:'crit.+hit',t:[
+    {t:'T6',i:5,n:'of Menace',v:'(10–14)%'},{t:'T5',i:20,n:'of Havoc',v:'(15–19)%'},
+    {t:'T4',i:30,n:'of Disaster',v:'(20–24)%'},{t:'T3',i:44,n:'of Calamity',v:'(25–29)%'},
+    {t:'T2',i:58,n:'of Ruin',v:'(30–34)%'},{t:'T1',i:72,n:'of Unmaking',v:'(35–38)%'},
+  ]},
+];
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+const S = {
+  simple:    new Set(),       // mod ids with simple token active
+  tiers:     {},              // modId → Set of tier names selected
+  slots:     {},              // slotId → 'neu'|'inc'|'exc'
+  bases:     {},              // "slot:name" → 'neu'|'inc'|'exc'
+  props:     {},              // propId → token string
+  defTypes:  new Set(),       // active defence type filters
+  weapExc:   new Set(),       // weapon type codes to exclude
+  bfType:    {helmet:'all',body:'all',gloves:'all',boots:'all'},
+  bfSearch:  {helmet:'',body:'',gloves:'',boots:''},
+  mode:      'normal',
+};
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+function sh(n) {
+  let s = n.replace(/^of the /i,'').replace(/^of /i,'');
+  s = s.replace(/'s$/,'').replace(/'$/,'');
+  const w = s.split(/[\s\-]+/);
+  if (w.length === 1) return s.length <= 6 ? s : s.slice(0,5);
+  if (w[0].length >= 4) return w[0].length > 6 ? w[0].slice(0,5) : w[0];
+  return (w[0]+w[1]).slice(0,7);
+}
+
+function compressRes(tokens) {
+  const map = {'fi.+res':'fi','co.+res':'co','li.+res':'li','ch.+res':'ch'};
+  const res  = tokens.filter(t => map[t]);
+  const rest = tokens.filter(t => !map[t]);
+  if (!res.length) return tokens;
+  if (res.length === 4) return ['resi', ...rest];
+  if (res.length === 1) return tokens;
+  return [`(?:${res.map(t=>map[t]).join('|')}).+res`, ...rest];
+}
+
+function ilvlRegex(mn, mx) {
+  mn = parseInt(mn); mx = parseInt(mx);
+  if (!mn && !mx) return null;
+  if ((mn <= 1 || isNaN(mn)) && (mx >= 100 || isNaN(mx))) return null;
+  if (!isNaN(mn) && !isNaN(mx) && mn >= 10 && mx <= 99) {
+    const d1n=Math.floor(mn/10), d2n=mn%10, d1x=Math.floor(mx/10), d2x=mx%10;
+    if (d1n===d1x) return `i.+l: ${d1n}[${d2n}-${d2x}]`;
+    return `i.+l: [${d1n}-${d1x}][0-9]`;
+  }
+  if (!isNaN(mx) && mx >= 82) return `i.+l: [8][2-9]`;
+  if (!isNaN(mn) && mn >= 60) return `i.+l: [6-9][0-9]`;
+  return null;
+}
+
+function applyModeToToken(tok, isBase) {
+  if (S.mode === 'anchor' && isBase) return '^' + tok;
+  if (S.mode === 'boundary' && !tok.includes('(?:') && !tok.includes('\\d') && !tok.includes('\\b'))
+    return `\\b${tok}\\b`;
+  return tok;
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ══════════════════════════════════════════════════════
+//  BUILD UI
+// ══════════════════════════════════════════════════════
+function buildMods() {
+  const container = document.getElementById('mod-list');
+  const secs = {};
+  DEFS.forEach(d => { if (!secs[d.sec]) secs[d.sec]=[]; secs[d.sec].push(d); });
+  Object.entries(secs).forEach(([sec, defs]) => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="sec-hdr">${sec}</div>`;
+    defs.forEach(d => {
+      const color = CMAP[d.c] || '#888';
+      // Row
+      const row = document.createElement('div');
+      row.className = 'mod-row';
+      row.id = 'mr-' + d.id;
+      row.innerHTML = `
+        <label class="mcheck">
+          <input type="checkbox" id="mc-${d.id}" onchange="togSimple('${d.id}',this.checked)">
+          <span class="mname" id="mn-${d.id}"
+            style="border-left:2px solid ${color};padding-left:7px">${d.name}</span>
+          <span class="mtok">${d.tok}</span>
+        </label>
+        <button class="tdet-btn" id="tb-${d.id}" onclick="togTPanel('${d.id}')">▼ tiers</button>`;
+      wrap.appendChild(row);
+      // Tier panel
+      const panel = document.createElement('div');
+      panel.className = 'tpanel';
+      panel.id = 'tp-' + d.id;
+      panel.innerHTML = `<table class="ttbl">
+        <thead><tr><th></th><th>Tier</th><th>Name</th><th>iLvl</th><th>Values</th><th>Token</th></tr></thead>
+        <tbody>${d.t.map(t=>`
+          <tr class="tr" id="tr-${d.id}-${t.t}"
+              onclick="togTier('${d.id}','${t.n.replace(/'/g,"\\'")}','${t.t}')">
+            <td><input type="checkbox" id="tcb-${d.id}-${t.t}"
+              onclick="event.stopPropagation();togTier('${d.id}','${t.n.replace(/'/g,"\\'")}','${t.t}')"></td>
+            <td><span class="tc-tier ${t.t.toLowerCase()}">${t.t}</span></td>
+            <td class="tc-name">${t.n}</td>
+            <td class="tc-ilvl">${t.i}</td>
+            <td class="tc-val">${t.v}</td>
+            <td class="tc-tok">${sh(t.n)}</td>
+          </tr>`).join('')}
+        </tbody></table>`;
+      wrap.appendChild(panel);
+    });
+    container.appendChild(wrap);
+  });
+}
+
+function buildBases() {
+  Object.entries(BASES).forEach(([slot, items]) => {
+    const grid = document.getElementById('bg-'+slot);
+    if (!grid) return;
+    items.forEach(item => {
+      const key = slot+':'+item.n;
+      S.bases[key] = 'neu';
+      const chip = document.createElement('div');
+      chip.className = 'bchip';
+      chip.id = 'bc-' + key.replace(/[^a-z0-9]/gi,'_');
+      chip.dataset.type = item.t;
+      chip.dataset.lv   = item.lv;
+      chip.innerHTML    = `${item.n}<span class="lv">Lv${item.lv||1}</span>`;
+      // Single tap = toggle inc
+      chip.addEventListener('click', () => togBase(key));
+      // Long press = toggle exc (for iOS)
+      let pressTimer;
+      chip.addEventListener('touchstart', () => {
+        pressTimer = setTimeout(() => togBaseExc(key), 600);
+      }, {passive:true});
+      chip.addEventListener('touchend',   () => clearTimeout(pressTimer), {passive:true});
+      chip.addEventListener('contextmenu', e => { e.preventDefault(); togBaseExc(key); });
+      grid.appendChild(chip);
+    });
+  });
+}
+
+function buildSlots() {
+  const ICONS = {neu:'☐', inc:'✓', exc:'✗'};
+  Object.entries(SLOTS).forEach(([grp, slots]) => {
+    const cont = document.getElementById('sl-'+grp);
+    if (!cont) return;
+    slots.forEach(s => {
+      S.slots[s.id] = 'neu';
+      const row = document.createElement('div');
+      row.className = 'tog-row';
+      row.innerHTML = `
+        <div class="tog-btn neu" id="sb-${s.id}" onclick="togSlot('${s.id}')">☐</div>
+        <span class="tog-lbl" id="sl-${s.id}" onclick="togSlot('${s.id}')">${s.l}</span>`;
+      cont.appendChild(row);
+    });
+  });
+}
+
+function buildWeapons() {
+  const cont = document.getElementById('wchips');
+  WEAP.forEach(w => {
+    const chip = document.createElement('div');
+    chip.className = 'wchip';
+    chip.id = 'wc-'+w.id;
+    chip.textContent = w.l;
+    chip.onclick = () => {
+      if (S.weapExc.has(w.id)) { S.weapExc.delete(w.id); chip.classList.remove('on'); }
+      else                     { S.weapExc.add(w.id);    chip.classList.add('on');    }
+      updateRegex();
+    };
+    cont.appendChild(chip);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  EVENT HANDLERS
+// ══════════════════════════════════════════════════════
+function togSimple(id, on) {
+  if (on) S.simple.add(id); else S.simple.delete(id);
+  document.getElementById('mn-'+id)?.classList.toggle('on', on);
+  document.getElementById('mr-'+id)?.classList.toggle('active', on);
+  updateRegex();
+}
+
+function togTPanel(id) {
+  const p = document.getElementById('tp-'+id);
+  const b = document.getElementById('tb-'+id);
+  if (!p) return;
+  const o = p.classList.toggle('on');
+  b?.classList.toggle('on', o);
+}
+
+function togTier(id, name, key) {
+  if (!S.tiers[id]) S.tiers[id] = new Set();
+  const set = S.tiers[id];
+  const tr  = document.getElementById('tr-'+id+'-'+key);
+  const cb  = document.getElementById('tcb-'+id+'-'+key);
+  if (set.has(name)) {
+    set.delete(name); tr?.classList.remove('on'); if(cb) cb.checked=false;
+  } else {
+    set.add(name);    tr?.classList.add('on');    if(cb) cb.checked=true;
+  }
+  updateRegex();
+}
+
+function togSlot(id) {
+  const cycle = {neu:'inc', inc:'exc', exc:'neu'};
+  const icons  = {neu:'☐', inc:'✓', exc:'✗'};
+  const next   = cycle[S.slots[id]||'neu'];
+  S.slots[id]  = next;
+  const btn = document.getElementById('sb-'+id);
+  const lbl = document.getElementById('sl-'+id);
+  if (btn) { btn.className = 'tog-btn '+next; btn.textContent = icons[next]; }
+  if (lbl) { lbl.className = 'tog-lbl '+next; }
+  updateRegex();
+}
+
+// Base chip: tap = inc toggle, long-press/right-click = exc toggle
+function togBase(key) {
+  const cur  = S.bases[key]||'neu';
+  const next = cur==='inc' ? 'neu' : 'inc';
+  S.bases[key] = next;
+  const chip = document.getElementById('bc-'+key.replace(/[^a-z0-9]/gi,'_'));
+  if (chip) chip.className = 'bchip' + (next!=='neu' ? ' '+next : '');
+  updateRegex();
+}
+function togBaseExc(key) {
+  const cur  = S.bases[key]||'neu';
+  const next = cur==='exc' ? 'neu' : 'exc';
+  S.bases[key] = next;
+  const chip = document.getElementById('bc-'+key.replace(/[^a-z0-9]/gi,'_'));
+  if (chip) chip.className = 'bchip' + (next!=='neu' ? ' '+next : '');
+  updateRegex();
+}
+
+function togProp(id, tok) {
+  if (S.props[id]) { delete S.props[id]; document.getElementById(id)?.classList.remove('on'); }
+  else             { S.props[id]=tok;    document.getElementById(id)?.classList.add('on');    }
+  updateRegex();
+}
+
+// ── Defence Type Filter ──────────────────────────────
+// When user selects a defence type, it:
+// 1. Filters the visual chip list (shows only matching bases)
+// 2. Does NOT auto-add to regex — user must tap individual chips
+function togDef(el) {
+  const def = el.dataset.def;
+  if (S.defTypes.has(def)) { S.defTypes.delete(def); el.classList.remove('on'); }
+  else                     { S.defTypes.add(def);    el.classList.add('on');    }
+  // Apply visual filter to all 4 armour slots
+  ['helmet','body','gloves','boots'].forEach(slot => applyBaseFilter(slot));
+  updateRegex();
+}
+
+// ── Base item filter functions ───────────────────────
+function filterBase(slot, type, btn) {
+  S.bfType[slot] = type;
+  btn.parentElement.querySelectorAll('.bfb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  applyBaseFilter(slot);
+}
+
+function srchBase(slot, q) {
+  S.bfSearch[slot] = (q||'').toLowerCase();
+  applyBaseFilter(slot);
+}
+
+function filterLv(slot) {
+  applyBaseFilter(slot);
+}
+
+function applyBaseFilter(slot) {
+  const type   = S.bfType[slot]   || 'all';
+  const q      = S.bfSearch[slot] || '';
+  const minEl  = document.getElementById('lv-'+slot+'-min');
+  const maxEl  = document.getElementById('lv-'+slot+'-max');
+  const lvMin  = minEl && minEl.value ? parseInt(minEl.value) : 0;
+  const lvMax  = maxEl && maxEl.value ? parseInt(maxEl.value) : 999;
+
+  document.getElementById('bg-'+slot)?.querySelectorAll('.bchip').forEach(chip => {
+    const ct = chip.dataset.type;
+    const lv = parseInt(chip.dataset.lv) || 0;
+    const nm = chip.textContent.toLowerCase();
+
+    const typeOk = type === 'all' || ct === type;
+    const lvOk   = lv >= lvMin && lv <= lvMax;
+    const qOk    = !q || nm.includes(q);
+    // Defence type filter: if any defence types selected, only show matching
+    const defOk  = S.defTypes.size === 0 || S.defTypes.has(ct);
+
+    chip.classList.toggle('hide', !typeOk || !lvOk || !qOk || !defOk);
+  });
+}
+
+// ── Mode ─────────────────────────────────────────────
+function setMode(m) {
+  S.mode = m;
+  document.querySelectorAll('.mbtn').forEach(b => b.classList.remove('on'));
+  document.getElementById('m-'+m)?.classList.add('on');
+  updateRegex();
+}
+
+// ── Weapons ──────────────────────────────────────────
+function weapAll() {
+  WEAP.forEach(w => { S.weapExc.add(w.id); document.getElementById('wc-'+w.id)?.classList.add('on'); });
+  updateRegex();
+}
+function weapClear() {
+  WEAP.forEach(w => { S.weapExc.delete(w.id); document.getElementById('wc-'+w.id)?.classList.remove('on'); });
+  updateRegex();
+}
+
+// ══════════════════════════════════════════════════════
+//  BUILD REGEX
+// ══════════════════════════════════════════════════════
+function getModTokens() {
+  const toks = new Set();
+  // Simple tokens
+  S.simple.forEach(id => {
+    const d = DEFS.find(x => x.id===id);
+    if (d) toks.add(d.tok);
+  });
+  // Tier tokens (skip if simple already covers this mod)
+  Object.entries(S.tiers).forEach(([id, set]) => {
+    if (!set.size || S.simple.has(id)) return;
+    set.forEach(n => toks.add(applyModeToToken(sh(n), false)));
+  });
+  return [...toks];
+}
+
+function updateRegex() {
+  let modToks = compressRes(getModTokens());
+
+  const incSlots = Object.entries(S.slots).filter(([,v])=>v==='inc').map(([k])=>k);
+  const excSlots = Object.entries(S.slots).filter(([,v])=>v==='exc').map(([k])=>k);
+
+  const incBases=[], excBases=[];
+  Object.entries(S.bases).forEach(([key, state]) => {
+    if (state==='neu') return;
+    const name = key.split(':').slice(1).join(':');
+    const tok  = applyModeToToken(sh(name), true);
+    if (state==='inc') incBases.push(tok);
+    else               excBases.push(tok);
+  });
+
+  // Props
+  const propToks = Object.values(S.props);
+
+  // iLvl range
+  const ilvMin = document.getElementById('ilvl-min')?.value;
+  const ilvMax = document.getElementById('ilvl-max')?.value;
+  const ilvTok = ilvlRegex(ilvMin, ilvMax);
+
+  // Char level (used as informational note — POE2 doesn't have char level regex)
+  // We skip char level in regex as POE2 search doesn't support it directly
+
+  // Build parts
+  const parts = [];
+  const allInc = [...incSlots, ...incBases];
+  const allExc = [...excSlots, ...excBases];
+
+  if (allInc.length)   parts.push(`"s: (${allInc.join('|')})"`);
+  if (S.weapExc.size)  parts.push(`"!(s:.+(${[...S.weapExc].join('|')}))"`);
+  if (allExc.length)   parts.push(`"!${allExc.join('|!')}"`);
+
+  const allMod = [...modToks, ...propToks];
+  if (ilvTok) allMod.push(ilvTok);
+  if (allMod.length) parts.push(`"${allMod.join('|')}"`);
+
+  const rx = parts.join(' ');
+
+  // Update UI
+  const rxEl   = document.getElementById('rx-out');
+  const lenEl  = document.getElementById('rx-len');
+  const hintEl = document.getElementById('rx-hint');
+  const plainEl= document.getElementById('rx-plain');
+
+  if (!rx) {
+    rxEl.innerHTML = '<span class="rx-empty">Select modifiers and/or base items below…</span>';
+    rxEl.dataset.raw = '';
+    lenEl.textContent = '0';
+    lenEl.className = '';
+    hintEl.textContent = '';
+    plainEl.style.display = 'none';
+    renderPills([], [], [], [], []);
+    return;
+  }
+
+  rxEl.textContent = rx;
+  rxEl.dataset.raw = rx;
+  lenEl.textContent = rx.length;
+  lenEl.className = rx.length > 220 ? 'warn' : '';
+  hintEl.textContent = (250-rx.length) > 0 ? `${250-rx.length} chars left` : '⚠ At limit!';
+
+  // Plain language
+  const plain = buildPlain(incSlots, excSlots, modToks, incBases, excBases);
+  if (plain) { plainEl.textContent = '🎯 '+plain; plainEl.style.display=''; }
+  else plainEl.style.display = 'none';
+
+  renderPills(incSlots, excSlots, modToks, incBases, excBases);
+}
+
+const SLL = {
+  gl:'Gloves',boo:'Boots',bod:'Body',he:'Helmets',
+  amu:'Amulets',rin:'Rings',bel:'Belts',
+  qua:'Quarterstaves',bow:'Bows',stav:'Staves',spe:'Spears',
+  wan:'Wands',sc:'Sceptres',mac:'Maces',ax:'Axes',sw:'Swords',
+  shie:'Shields',quiv:'Quivers',tal:'Talismans',
+};
+
+function buildPlain(incS, excS, mods, incB, excB) {
+  const p=[];
+  if (incS.length)  p.push('Only '+incS.map(s=>SLL[s]||s).join(' or '));
+  if (excS.length)  p.push('Excluding '+excS.map(s=>SLL[s]||s).join(', '));
+  if (incB.length)  p.push('Base: '+incB.join(', '));
+  if (S.weapExc.size) p.push('No weapons: '+[...S.weapExc].map(w=>WEAP.find(x=>x.id===w)?.l||w).join(', '));
+  if (mods.length)  p.push('With: '+mods.join(', '));
+  return p.join(' — ');
+}
+
+function renderPills(incS, excS, mods, incB, excB) {
+  const el = document.getElementById('pills');
+  const parts = [];
+  const allI = [...incS.map(s=>SLL[s]||s), ...incB];
+  const allE = [...excS.map(s=>SLL[s]||s), ...excB];
+  const join = (arr,cls) => arr.map((s,i)=>`<span class="pill-item">${s}</span>${i<arr.length-1?'<span class="pill-or"> OR </span>':''}`).join('');
+  if (allI.length) parts.push(`<div class="pill inc">${join(allI)}</div>`);
+  if (allE.length) { if(parts.length) parts.push('<span class="ptag not">NOT</span>');
+    parts.push(`<div class="pill exc">${join(allE)}</div>`); }
+  if (mods.length) { if(parts.length) parts.push('<span class="ptag and">AND</span>');
+    parts.push(`<div class="pill mod">${join(mods)}</div>`); }
+  el.innerHTML = parts.join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  GLOBAL SEARCH
+// ══════════════════════════════════════════════════════
+function onSearch(q) {
+  const res = document.getElementById('gsr');
+  if (!q.trim()) { res.classList.remove('show'); res.innerHTML=''; return; }
+  const ql = q.toLowerCase();
+  const hits = [];
+
+  DEFS.forEach(d => {
+    if (d.name.toLowerCase().includes(ql) || d.tok.toLowerCase().includes(ql))
+      hits.push({badge:'MOD',bc:'#a78bfa',name:d.name,tok:d.tok,fn:`goMod('${d.id}')`});
+    d.t.forEach(t => {
+      if (t.n.toLowerCase().includes(ql) || t.t.toLowerCase()===ql.trim())
+        hits.push({badge:'TIER',bc:'#fbbf24',name:`${d.name} — ${t.t} ${t.n}`,tok:sh(t.n),fn:`goMod('${d.id}')`});
+    });
+  });
+  Object.entries(BASES).forEach(([slot, items]) => {
+    items.forEach(item => {
+      if (item.n.toLowerCase().includes(ql))
+        hits.push({badge:slot.toUpperCase(),bc:'#34d399',name:item.n,
+          tok:sh(item.n),fn:`goBase('${slot}','${item.n.replace(/'/g,"\\'")}')`});
+    });
+  });
+
+  if (!hits.length) {
+    res.innerHTML='<div class="sr-row"><span class="sr-name" style="color:var(--dim)">No results</span></div>';
+  } else {
+    res.innerHTML = hits.slice(0,12).map(h=>
+      `<div class="sr-row" onclick="${h.fn}">
+        <span class="sr-badge" style="background:${h.bc}22;border:1px solid ${h.bc}44;color:${h.bc}">${h.badge}</span>
+        <span class="sr-name">${esc(h.name)}</span>
+        <span class="sr-tok">${esc(h.tok)}</span>
+      </div>`
+    ).join('');
+  }
+  res.classList.add('show');
+}
+
+function goMod(id) {
+  switchTab('mods');
+  document.getElementById('gsi').value='';
+  document.getElementById('gsr').classList.remove('show');
+  setTimeout(()=>{
+    const el=document.getElementById('mr-'+id);
+    el?.scrollIntoView({behavior:'smooth',block:'center'});
+    el?.style.setProperty('background','rgba(200,164,74,.15)');
+    setTimeout(()=>el?.style.removeProperty('background'),1500);
+  },100);
+}
+
+function goBase(slot, name) {
+  switchTab('bases');
+  document.getElementById('gsi').value='';
+  document.getElementById('gsr').classList.remove('show');
+  setTimeout(()=>{
+    const key=slot+':'+name;
+    const el=document.getElementById('bc-'+key.replace(/[^a-z0-9]/gi,'_'));
+    el?.scrollIntoView({behavior:'smooth',block:'center'});
+    el?.style.setProperty('outline','2px solid var(--gold)');
+    setTimeout(()=>el?.style.removeProperty('outline'),1500);
+  },100);
+}
+
+// ══════════════════════════════════════════════════════
+//  DECODER
+// ══════════════════════════════════════════════════════
+const DECODE_MAP = [
+  {p:/resi/i,                          m:'All Resistances',               d:'Fire+Cold+Lightning+Chaos resistance'},
+  {p:/\(\?:fi\|co\|li\|ch\)\.+res/i,  m:'4× Resistance (compressed)',    d:'Fire OR Cold OR Lightning OR Chaos'},
+  {p:/\(\?:fi\|co\|li\)\.+res/i,      m:'Fire+Cold+Lightning resistance', d:'Any of these 3 resistances'},
+  {p:/\(\?:fi\|co\)\.+res/i,          m:'Fire+Cold resistance',           d:'Fire OR Cold resistance'},
+  {p:/\(\?:fi\|li\)\.+res/i,          m:'Fire+Lightning resistance',      d:'Fire OR Lightning resistance'},
+  {p:/\(\?:co\|li\)\.+res/i,          m:'Cold+Lightning resistance',      d:'Cold OR Lightning resistance'},
+  {p:/fi\.+res/i,                      m:'Fire Resistance',                d:'Any Fire resistance tier'},
+  {p:/co\.+res/i,                      m:'Cold Resistance',                d:'Any Cold resistance tier'},
+  {p:/li\.+res/i,                      m:'Lightning Resistance',           d:'Any Lightning resistance tier'},
+  {p:/ch\.+res/i,                      m:'Chaos Resistance',               d:'Any Chaos resistance tier'},
+  {p:/\\d[^%]*m life|\\d\.+m life/i,  m:'Maximum Life',                   d:'Any Maximum Life modifier'},
+  {p:/\\d\.+m mana/i,                  m:'Maximum Mana',                   d:'Any Maximum Mana modifier'},
+  {p:/\\d\.+ene/i,                     m:'flat Energy Shield',             d:'Flat Energy Shield modifier'},
+  {p:/incr\.+ene/i,                    m:'% increased Energy Shield',      d:'Percentage ES increase'},
+  {p:/evas\.+ene/i,                    m:'Evasion + Energy Shield %',      d:'Combined Eva+ES modifier'},
+  {p:/\\d\+?%.*mov|i\.+mov/i,         m:'Movement Speed',                 d:'Any movement speed modifier'},
+  {p:/att\.+spe/i,                     m:'Attack Speed',                   d:'% increased Attack Speed'},
+  {p:/mel\.+ski/i,                     m:'+# to Melee Skills',             d:'Melee skill bonus'},
+  {p:/fi\.+att/i,                      m:'Adds Fire Damage',               d:'Added Fire damage to attacks'},
+  {p:/co\.+att/i,                      m:'Adds Cold Damage',               d:'Added Cold damage to attacks'},
+  {p:/li\.+att/i,                      m:'Adds Lightning Damage',          d:'Added Lightning damage to attacks'},
+  {p:/ph\.+att/i,                      m:'Adds Physical Damage',           d:'Added Physical damage to attacks'},
+  {p:/elem\.+att/i,                    m:'% increased Elemental Damage',   d:'Elemental damage multiplier'},
+  {p:/\^ad\.\*ph\.\*da/i,             m:'Adds Physical Damage (prefix)',  d:'Items starting with "adds phys damage"'},
+  {p:/\^\d\.\*ph\.\*da/i,             m:'Physical Damage with number',    d:'Items starting with digit + phys damage'},
+  {p:/\^\+\.\*ills\$/i,               m:'+# to Skills (any)',             d:'"+" at start, ending with "ills"'},
+  {p:/\d \[cfl\]\.+da/i,              m:'Elemental/Physical Damage',      d:'Added damage (Cold/Fire/Lightning/Phys)'},
+  {p:/nymph/i,                         m:"Nymph's (flat Eva+ES T7)",       d:'iLvl 16 Evasion+ES prefix'},
+  {p:/o-wisp/i,                        m:"Will-o-wisp's (flat Eva+ES T8)", d:'iLvl 1 Evasion+ES prefix'},
+  {p:/sylph/i,                         m:"Sylph's (flat Eva+ES T6)",       d:'iLvl 33 Evasion+ES prefix'},
+  {p:/cherub/i,                        m:"Cherub's (flat Eva+ES T5)",      d:'iLvl 46 Evasion+ES prefix'},
+  {p:/lacquered/i,                     m:'Lacquered (Armour prefix)',      d:'High-tier flat Armour modifier'},
+  {p:/studded/i,                       m:'Studded (Armour prefix)',        d:'Mid-tier flat Armour modifier'},
+  {p:/i\.+y: r/i,                      m:'Rare items only',               d:'Item rarity = Rare'},
+  {p:/i\.+y: m/i,                      m:'Magic items only',              d:'Item rarity = Magic'},
+  {p:/i\.+y: n/i,                      m:'Normal items only',             d:'Item rarity = Normal'},
+  {p:/q: /i,                           m:'Quality filter',                d:'Item quality percentage'},
+  {p:/sock/i,                          m:'Socket count',                  d:'Number of sockets'},
+  {p:/i\.+l:/i,                        m:'Item Level filter',             d:'Filters by item level range'},
+  {p:/!\(s:\.+\)/i,                    m:'Exclude weapon types',          d:'Hides specified weapon types'},
+  {p:/s: \(/i,                         m:'Item slot filter',              d:'Shows only specific item slots'},
+  {p:/dext/i,                          m:'Dexterity attribute',           d:'Dexterity modifier'},
+  {p:/stre/i,                          m:'Strength attribute',            d:'Strength modifier'},
+  {p:/flas\.+cha/i,                    m:'% Flask Charges',               d:'Flask charge gain'},
+  {p:/char\.+cha/i,                    m:'% Charm Charges',               d:'Charm charge gain'},
+  {p:/crit\.+bon/i,                    m:'% Crit Damage Bonus',           d:'Critical strike multiplier'},
+  {p:/crit\.+hit/i,                    m:'% Critical Hit Chance',         d:'Critical strike chance'},
+  {p:/Hale|Healthy|Sanguine|Stalwart|Stout|Robust|Rotund|Virile|Athlete|Fecund|Vigorous|Rapturous|Prime/i,
+   m:'Maximum Life (tier name)', d:'Specific Life modifier tier'},
+  {p:/Tzteosh|Magma|Volcano|Furnace|Kiln|Drake|Salamander|Whelpling/i,
+   m:'Fire Resistance (tier name)', d:'Specific Fire Resistance tier'},
+  {p:/Haast|the Ice|Polar Bear|Walrus|Yeti|Narwhal|Penguin|Seal/i,
+   m:'Cold Resistance (tier name)', d:'Specific Cold Resistance tier'},
+  {p:/Ephij|the Lightning|Maelstrom|Tempest|Thunderhead|Storm|Squall|Cloud/i,
+   m:'Lightning Resistance (tier name)', d:'Specific Lightning Resistance tier'},
+  {p:/Hellion|Cheetah|Gazelle|Stallion|Sprinter|Runner/i,
+   m:'Movement Speed (tier name)', d:'Specific Movement Speed tier'},
+];
+
+function decode() {
+  const raw = document.getElementById('dec-in').value.trim();
+  if (!raw) return;
+  // Clean: remove outer quotes, split on | and "
+  const clean = raw.replace(/^["']|["']$/g,'').replace(/["']\s*["']/g,'|');
+  const parts  = clean.split('|').map(p=>p.trim()).filter(Boolean);
+
+  const rows = parts.map(part => {
+    const hit = DECODE_MAP.find(r => r.p.test(part));
+    if (hit) return `<div class="dr">
+      <div class="dr-tok">${esc(part)}</div>
+      <div><div class="dr-txt">✅ ${hit.m}</div><div class="dr-detail">${hit.d}</div></div>
+    </div>`;
+    // Check base items
+    let baseHit = null;
+    for (const [slot, items] of Object.entries(BASES)) {
+      const found = items.find(i => i.n.toLowerCase().includes(part.toLowerCase()));
+      if (found) { baseHit=`🛡 Base Item: ${found.n} (${slot}, Lv${found.lv})`; break; }
+    }
+    if (baseHit) return `<div class="dr">
+      <div class="dr-tok">${esc(part)}</div>
+      <div class="dr-txt">${baseHit}</div>
+    </div>`;
+    return `<div class="dr">
+      <div class="dr-tok">${esc(part)}</div>
+      <div class="dr-txt" style="color:var(--exc)">❓ Unknown — custom or uncommon filter</div>
+    </div>`;
+  });
+
+  document.getElementById('dec-out').innerHTML =
+    `<div style="font-size:11px;color:var(--dim);margin-bottom:7px">
+      ${parts.length} token${parts.length!==1?'s':''} found:
+    </div>` + rows.join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════
+function switchTab(tab) {
+  const order = ['mods','bases','decoder','guide'];
+  document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('on', order[i]===tab));
+  document.querySelectorAll('.tcontent').forEach(c => c.classList.remove('on'));
+  document.getElementById('tc-'+tab)?.classList.add('on');
+}
+
+// ══════════════════════════════════════════════════════
+//  COPY / RESET
+// ══════════════════════════════════════════════════════
+function copyRegex() {
+  const raw = document.getElementById('rx-out').dataset.raw || '';
+  if (!raw) return;
+  // Fallback for iOS Safari which may not support clipboard API
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(raw).then(showToast).catch(() => fallbackCopy(raw));
+  } else {
+    fallbackCopy(raw);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity  = '0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function resetAll() {
+  S.simple.clear(); S.tiers={};
+  Object.keys(S.slots).forEach(k=>S.slots[k]='neu');
+  Object.keys(S.bases).forEach(k=>S.bases[k]='neu');
+  Object.keys(S.props).forEach(k=>delete S.props[k]);
+  S.defTypes.clear(); S.weapExc.clear();
+  S.bfType={helmet:'all',body:'all',gloves:'all',boots:'all'};
+  S.bfSearch={helmet:'',body:'',gloves:'',boots:''};
+
+  document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
+  document.querySelectorAll('.mname').forEach(l=>l.classList.remove('on'));
+  document.querySelectorAll('.mod-row').forEach(r=>r.classList.remove('active'));
+  document.querySelectorAll('.tpanel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tdet-btn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tr').forEach(r=>r.classList.remove('on'));
+  document.querySelectorAll('.tog-btn').forEach(b=>{b.className='tog-btn neu';b.textContent='☐';});
+  document.querySelectorAll('.tog-lbl').forEach(l=>l.className='tog-lbl');
+  document.querySelectorAll('.bchip').forEach(c=>{c.className='bchip';c.classList.remove('hide');});
+  document.querySelectorAll('.pchip').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('.dchip').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('.wchip').forEach(c=>c.classList.remove('on'));
+  document.querySelectorAll('.bfb').forEach(b=>b.classList.remove('on'));
+  // Re-activate "All" buttons
+  document.querySelectorAll('.bfb:first-child').forEach(b=>b.classList.add('on'));
+  document.querySelectorAll('input[type=number]').forEach(i=>i.value='');
+  document.querySelectorAll('.base-srch').forEach(i=>i.value='');
+  document.getElementById('dec-in').value='';
+  document.getElementById('dec-out').innerHTML='';
+  setMode('normal');
+  updateRegex();
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+buildMods();
+buildSlots();
+buildBases();
+buildWeapons();
+</script>
+</body>
+</html>
